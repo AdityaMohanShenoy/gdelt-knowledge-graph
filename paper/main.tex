@@ -51,9 +51,9 @@ lead to?'' with ranked cause chains in which every step is quoted and sourced, a
 questions about places, names or years the graph does not contain. The annotator is pluggable; we used
 language model agents. On 2{,}000 articles the algorithm built 1{,}416 sourced causal
 links explaining 358 of 373 protests, while human verdicts per published link fell from 1.18 to
-0.07. A random audit of 100 unreviewed links found 89 of 99 correct (95\% CI 82--94\%), including
-all 69 supported by explicit causal wording; every error rested on implied evidence, most often
-between two stages of one campaign.}
+0.07. Two people independently graded 100 random unreviewed links and found 90\% and 86\% correct:
+94--100\% of links with explicit wording and 67\% of those resting on implied evidence. They
+rarely agreed on which links were wrong ($\kappa=0.09$).}
 
 \keywords{causal knowledge graphs, event data, GDELT, evidence grounding, LLM-based annotation,
 causal question answering}
@@ -543,17 +543,23 @@ random from the graph as then compiled (1{,}426 links, of which 1{,}282 rested o
 verdicts), choosing among those 1{,}282, and one
 author judged each on a web form showing its nodes, quotations and annotations, as correct,
 incorrect or unsure. The 10 links judged incorrect were removed, which gives the published graph
-of 1{,}416 links. A GDELT metadata scorer was also tested against negative controls: genuine pairs,
+of 1{,}416 links. Later, a second person from outside the project graded the same 100 links
+independently, in a shuffled order, on a spreadsheet showing each link's cause, effect, relation
+with its definition, quotations and article links, but neither the first verdicts nor the evidence
+type. A GDELT metadata scorer was also tested against negative controls: genuine pairs,
 pairs shuffled across unrelated stories, and pairs in the wrong temporal order.
 
 \paragraph{Statistics.} Proportions are reported with 95\% Wilson score intervals \citep{wilson}.
 Agreement between two independent annotations of the same claims is Cohen's $\kappa$
-\citep{cohen}, computed on accept or reject over the quarter of targets annotated twice.
+\citep{cohen}, computed on accept or reject over the quarter of targets annotated twice. Agreement
+between the two human graders is reported as raw agreement, $\kappa$ and the prevalence- and
+bias-adjusted $\kappa$ (PABAK) of \citet{byrt}, because $\kappa$ is depressed when one category
+dominates \citep{feinstein}.
 
 \paragraph{Implementation.} Embeddings come from the \texttt{all-mpnet-base-v2} sentence encoder
 \citep{sbert} at a fixed revision, run locally on a CPU. Event extraction uses the spaCy
 \texttt{en\_core\_web\_sm} parser \citep{spacy}. The pipeline is written in Python, stores articles
-in PostgreSQL and GDELT records in Parquet, and is covered by 366 automated tests. The compiler is
+in PostgreSQL and GDELT records in Parquet, and is covered by 369 automated tests. The compiler is
 deterministic: the same inputs give a byte-identical graph whose SHA-256 digest is its version.
 
 \paragraph{Use of language models.} The annotator $J$ was implemented with large language model
@@ -564,7 +570,8 @@ first and second annotations are two roles filled by independent instances, not 
 models; the exact model version used by each sub-agent was not logged. For the pilot, an OpenAI
 Codex agent made the initial screening proposals, against which the Claude screening, made blind
 to them, was compared. No paid API was used, and no model runs at query time. All human verdicts
-reported here were made by one author.
+used in construction and in the first audit were made by one author; the second grading was made
+by a person outside the project.
 
 %% ---------------------------------------------------------------------------------------------
 \section{Results}\label{sec:results}
@@ -618,7 +625,9 @@ Table~\ref{tab:funnel} traces the scale-up from GDELT-linked articles to the fin
 Table~\ref{tab:levels} the causal linking at each depth, where agreement remained high
 ($\kappa=0.82$--$0.89$). Recall is the share of causes stated in an article that some candidate
 represented; correcting for causes already linked raises it as shown. \textsc{Recover} added most
-of what retrieval missed by creating stated causes as new nodes (Table~\ref{tab:rescue}), after
+of what retrieval missed by creating stated causes as new nodes (of 177 stated causes annotated, 145 were accepted and 138 kept by the gate; the other
+rounds, which re-searched the target's own pool, the whole corpus and the new nodes' own causes,
+added 54, 36 and 41 kept links, and a second pass over stated causes 19), after
 which further search converged, the last round accepting 3 of 113 candidates.
 
 \begin{table}[!htbp]
@@ -655,22 +664,7 @@ Depth & Annotated & Accepted & $\kappa$ & Recall of stated causes (raw $\rightar
 \end{tabular*}
 \end{table}
 
-\begin{table}[!htbp]
-\caption{Recovery rounds}
-\label{tab:rescue}
-\footnotesize
-\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrr@{}}
-\toprule
-Round & Annotated & Accepted & Kept by gate \\
-\midrule
-Missed causes, target's own pool & 334 & 63 & 54 \\
-Missed causes, whole corpus & 691 & 39 & 36 \\
-Stated causes created as new nodes & 177 & 145 & 138 \\
-Causes of the new nodes & 1{,}369 & 54 & 41 \\
-Stated causes, second pass & 24 & 19 & 19 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+
 
 Constrained merging folded 131 duplicate nodes into others and dropped 25 links whose two ends
 became one node. The cannot-link constraint blocked 5 merges, all involving one node, a farmers'
@@ -711,9 +705,10 @@ Configuration & Links & Correct \\
 Metadata scorer over GDELT (candidates read for 23 targets) & 322 & 0 \\
 First annotation only, no gate (pilot, all reviewed) & 207 & 176 (85.0\%) \\
 First annotation + blind gate (pilot, all reviewed) & 148 & 148 (100\%) \\
-First annotation + blind gate (scale-up, audit sample) & 99 & 89 (89.9\%) \\
-\quad of which explicit evidence & 69 & 69 (100\%) \\
-\quad of which implied evidence & 30 & 20 (66.7\%) \\
+First annotation + blind gate (scale-up sample, first grader) & 99 & 89 (89.9\%) \\
+\quad same sample, second grader & 94 & 81 (86.2\%) \\
+\quad first grader, explicit evidence & 69 & 69 (100\%) \\
+\quad first grader, implied evidence & 30 & 20 (66.7\%) \\
 \quad + strict re-annotation of implied links: wrong links rejected & 10 & 8 rejected \\
 \quad + strict re-annotation of implied links: correct links kept & 20 & 6 kept \\
 \bottomrule
@@ -721,59 +716,49 @@ First annotation + blind gate (scale-up, audit sample) & 99 & 89 (89.9\%) \\
 \end{table}
 
 \subsection{RQ3: accuracy of unreviewed links and error taxonomy}\label{sec:audit}
-Table~\ref{tab:spot} and Fig.~\ref{fig:precision} give the audit of 100 random unreviewed links.
-Precision is 89/99 (90\%; 95\% CI 82--94\%; one link marked unsure). \textbf{Every link supported by
-explicit causal wording was correct} (69/69; the upper 95\% bound on the error rate is about 5\%),
-whereas a third of links resting on implied evidence were wrong.
+Table~\ref{tab:spot} gives both gradings of the 100 random unreviewed
+links. The first grader found 89 of 99 decided links correct (90\%; 95\% CI 82--94\%) and the
+second 81 of 94 (86\%; 78--92\%). Links supported by explicit causal wording were 69 of 69 and 63
+of 67 correct (95\% CIs 95--100\% and 86--98\%); links resting on implied evidence were
+two-thirds correct for both graders (49--81\% and 48--81\%).
 
 \begin{table}[!htbp]
-\caption{Audit of 100 random unreviewed links}
+\caption{Two independent gradings of 100 random unreviewed links (correct / decided)}
 \label{tab:spot}
 \footnotesize
-\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lr@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrr@{}}
 \toprule
-Subset & Correct / decided \\
+Subset & First grader & Second grader \\
 \midrule
-All links & 89 / 99 (90\%) \\
-Explicit causal wording & 69 / 69 \\
-Implied evidence only & 20 / 30 \\
-Depth 1 / 2 / 3 & 48/49, 33/42, 8/8 \\
+All links & 89 / 99 (90\%) & 81 / 94 (86\%) \\
+Explicit causal wording & 69 / 69 & 63 / 67 \\
+Implied evidence only & 20 / 30 & 18 / 27 \\
+Depth 1 / 2 / 3 & 48/49, 33/42, 8/8 & 44/48, 31/38, 6/8 \\
+Marked unsure & 1 & 6 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=0.8\textwidth, height=5cm,
-  ybar, bar width=14pt, ymin=0.4, ymax=1.04,
-  ylabel={Precision}, ylabel style={font=\footnotesize},
-  symbolic x coords={All,Explicit,Implicit,Depth 1,Depth 2,Depth 3},
-  xtick=data, xticklabel style={font=\footnotesize},
-  yticklabel style={font=\footnotesize},
-  axis x line*=bottom, axis y line*=left,
-  enlarge x limits=0.1, ymajorgrids, grid style={black!12},
-  error bars/y dir=both, error bars/y explicit,
-  error bars/error bar style={black!70}]
-\addplot[fill=black!25, draw=black!70] coordinates {
-  (All,0.899) += (0,0.045) -= (0,0.075)
-  (Explicit,1.0) += (0,0) -= (0,0.053)
-  (Implicit,0.667) += (0,0.141) -= (0,0.179)
-  (Depth 1,0.98) += (0,0.016) -= (0,0.087)
-  (Depth 2,0.786) += (0,0.097) -= (0,0.145)
-  (Depth 3,1.0) += (0,0) -= (0,0.324)};
-\end{axis}
-\end{tikzpicture}
-\caption{Precision of unreviewed links in the audit, with 95\% Wilson intervals}
-\label{fig:precision}
-\end{figure}
+
+\paragraph{Agreement between graders.} The two estimates of precision agree within their intervals,
+but the graders rarely agreed on which links were wrong. Of the 93 links both decided, they agreed
+on 76 (82\%), yet $\kappa=0.09$; PABAK is 0.63. The gap is the prevalence effect: when nine links
+in ten are correct, chance alone produces high raw agreement, and $\kappa$ credits only agreement
+on the rare errors \citep{feinstein}. Only two links were rejected by both graders, and both are
+\rel{escalates} links between two stages of one campaign. Of the four explicit links the second
+grader rejected, three carry a quotation that supports a different link from the one recorded: for
+example, talks that ended a protest recorded as having set it off. Whether a given implied link is
+right is therefore itself a matter on which careful readers differ; what both gradings support is
+the aggregate result, about nine links in ten correct, and the gap between explicit and implied
+evidence.
 
 \paragraph{Error taxonomy.} Table~\ref{tab:errors} lists the ten links judged incorrect. All ten
 rest on implied evidence at strength 1, and nine lie at depth 2. By relation, five are
 \rel{escalates}, two \rel{motivates}, two \rel{prompts\_response} and one \rel{triggers}; the one
-link judged unsure is also an implied \rel{escalates}. The auditor recorded a verdict but no reason,
-so the categories below were assigned afterwards by reading each link's nodes and quotation:
+link judged unsure is also an implied \rel{escalates}. The taxonomy rests on the first grader's rejections; the second
+grader accepted seven of these ten and rejected eleven others, four of them explicit. The first
+grader recorded a verdict but no reason, so the categories below were assigned afterwards by reading
+each link's nodes and quotation:
 \begin{itemize}
 \item \emph{Continuity read as escalation} (5 links). Two links join two reports of the same
 ongoing protest, opposition protests in Parliament over one issue during one session; the
@@ -796,24 +781,25 @@ correct ones, against a pre-set bar of 16, so it was not applied; the query serv
 withholds unreviewed implied links by default.
 
 \begin{table}[!htbp]
-\caption{The ten audited links judged incorrect. All rest on implied evidence. The last column is
-the reason later given by the strict re-annotation, not by the human auditor, who recorded none.}
+\caption{The ten audited links the first grader judged incorrect, all resting on implied
+evidence, with the second grader's verdict. The last column is the reason later given by the strict
+re-annotation, not by a human grader, who recorded none.}
 \label{tab:errors}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}lcXl@{}}
+\begin{tabularx}{\textwidth}{@{}lcXll@{}}
 \toprule
-Relation & Depth & Cause $\rightarrow$ effect (dates in 2024 unless stated) & Strict re-annotation \\
+Relation & Depth & Cause $\rightarrow$ effect (dates in 2024 unless stated) & 2nd grader & Strict re-annotation \\
 \midrule
-\rel{escalates} & 2 & opposition protests in Parliament $\rightarrow$ INDIA bloc leaders protest (9 Dec, same day) & correlated only \\
-\rel{escalates} & 2 & opposition parties protesting (28 Nov) $\rightarrow$ INDIA bloc MPs stage a protest (3 Dec) & duplicate event \\
-\rel{escalates} & 2 & an arrest by the Enforcement Directorate (15 Mar) $\rightarrow$ a later arrest in the same case (7 Apr) & correlated only \\
-\rel{escalates} & 2 & a political march sets off (Sep 2023) $\rightarrow$ its second phase (Jan) & insufficient evidence \\
-\rel{escalates} & 2 & state rejects doctors' demand for a live broadcast (11 Sep) $\rightarrow$ state denies permission (14 Sep) & correlated only \\
-\rel{prompts\_response} & 2 & activist announces a march on Mumbai (25 Feb) $\rightarrow$ Chief Minister warns him (26 Feb) & kept \\
-\rel{prompts\_response} & 2 & farmer leader refuses hospitalisation $\rightarrow$ Supreme Court directive (28 Dec) & insufficient evidence \\
-\rel{motivates} & 2 & farmer leader begins a fast unto death (26 Nov) $\rightarrow$ Supreme Court directs logistical support (28 Dec) & kept \\
-\rel{motivates} & 1 & condition: payment still called an honorarium $\rightarrow$ anganwadi workers march (3 Jan) & insufficient evidence \\
-\rel{triggers} & 2 & letter allotting university land (30 Nov) $\rightarrow$ condition: alienation of the land (from 3 Jun) & duplicate event \\
+\rel{escalates} & 2 & opposition protests in Parliament $\rightarrow$ INDIA bloc leaders protest (9 Dec, same day) & incorrect & correlated only \\
+\rel{escalates} & 2 & opposition parties protesting (28 Nov) $\rightarrow$ INDIA bloc MPs stage a protest (3 Dec) & correct & duplicate event \\
+\rel{escalates} & 2 & an arrest by the Enforcement Directorate (15 Mar) $\rightarrow$ a later arrest in the same case (7 Apr) & unsure & correlated only \\
+\rel{escalates} & 2 & a political march sets off (Sep 2023) $\rightarrow$ its second phase (Jan) & incorrect & insufficient evidence \\
+\rel{escalates} & 2 & state rejects doctors' demand for a live broadcast (11 Sep) $\rightarrow$ state denies permission (14 Sep) & correct & correlated only \\
+\rel{prompts\_response} & 2 & activist announces a march on Mumbai (25 Feb) $\rightarrow$ Chief Minister warns him (26 Feb) & correct & kept \\
+\rel{prompts\_response} & 2 & farmer leader refuses hospitalisation $\rightarrow$ Supreme Court directive (28 Dec) & correct & insufficient evidence \\
+\rel{motivates} & 2 & farmer leader begins a fast unto death (26 Nov) $\rightarrow$ Supreme Court directs logistical support (28 Dec) & correct & kept \\
+\rel{motivates} & 1 & condition: payment still called an honorarium $\rightarrow$ anganwadi workers march (3 Jan) & correct & insufficient evidence \\
+\rel{triggers} & 2 & letter allotting university land (30 Nov) $\rightarrow$ condition: alienation of the land (from 3 Jun) & correct & duplicate event \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -848,7 +834,7 @@ single article reports.
 Mumbai was linked by \rel{prompts\_response} to the Chief Minister's warning the next day. The
 link is right in substance, but its quotation (``threatened to march to Mumbai to lay a siege at
 his official residence'') describes only the cause, so the stored evidence does not state the link,
-and the auditor rejected it. The second annotation had independently chosen a span that did describe
+and the first grader rejected it, although the second judged it correct. The second annotation had independently chosen a span that did describe
 the response (``Chief Minister Eknath Shinde intervened and warned Jarange-Patil not to cross his
 limits''). Because the gate requires only that the second annotation not reject a claim, it kept the
 first annotation's quotation; requiring the stored quotation to mention both endpoints would have
@@ -866,34 +852,18 @@ In the pilot a person issued 207 link verdicts for 176 published links, 1.18 per
 scale-up no new human verdicts were made during construction (the pilot's verdicts stayed in $H$);
 20{,}129 causal claims, 8{,}913 same-event pairs and 16{,}604 node pairs were annotated
 automatically, and a person audited 100 links, 0.07 per published link. Human
-verdicts per published link thus fell about seventeen-fold. Table~\ref{tab:guards} lists the errors
-each safeguard caught before any person looked.
-
-\begin{table}[!htbp]
-\caption{Errors caught by each safeguard in the scale-up}
-\label{tab:guards}
-\footnotesize
-\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lr@{}}
-\toprule
-Safeguard & Caught \\
-\midrule
-Blind gate, main pass (links removed) & 143 \\
-Blind gate, recovery rounds (links removed) & 32 \\
-Cycle adjudication (links dropped) & 11 \\
-Cannot-link constraint (merges blocked) & 5 \\
-Re-annotation of merge decisions (merges reversed) & 4 \\
-Date cap for undated stated causes (dates corrected) & 54 \\
-Human audit (links removed) & 10 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+verdicts per published link thus fell about seventeen-fold. Before any person looked, the safeguards
+caught errors at every stage: the blind gate removed 143 links in the main pass and 32 in the
+recovery rounds, cycle adjudication dropped 11, the cannot-link constraint blocked 5 merges,
+re-annotation reversed 4 merges, and the date cap corrected 54 dates of undated stated causes.
 
 \paragraph{Cost and duration.} Token usage, model calls and compute time were not logged, so we
 report the measures that were recorded. Annotation ran as batches of claims handed to sub-agents, about 14 annotated claims per
 retained link. No
 paid API was used, and embeddings ran on a CPU. From screening of the 1{,}700 new articles to the
 compiled graph took about three days of calendar time (11--14 November 2026). Human time was
-about two hours for the pilot review of 207 links and about eight minutes for the 100-link audit.
+about two hours for the pilot review of 207 links and about two hours for the 100-link audit, in
+which the links were first read in a read-only document and the verdicts entered afterwards.
 Measuring tokens and wall-clock time per stage is left to future runs.
 
 %% ---------------------------------------------------------------------------------------------
@@ -918,8 +888,8 @@ excluded from every figure above.
 The audit measures whether the quoted text supports the link as stated, not whether the cause is
 true in the world. A correct link means that the source attributes the protest to the cause; the
 graph is a structured record of reported causation, and its answers should be read that way.
-Agreement $\kappa$ was measured between two independent annotations by the annotator, not between
-two people.
+The $\kappa$ values of Section~\ref{sec:results} compare two instances of the annotator;
+agreement between the two human graders is reported in Section~\ref{sec:audit}.
 
 \subsection{Framing and source bias}\label{sec:framing}
 Coverage of a contested event is rarely balanced: most outlets may attribute a protest to one cause
@@ -942,9 +912,10 @@ English-language, GDELT-indexed corpus, not the truth of a claim, and viewpoints
 never carries cannot appear at all.
 
 \subsection{Conclusion validity}
-Precision rests on one audit of 100 links by one person; the 95\% interval for overall precision
-is 82--94\%, and the depth-3 interval is wide (8 links). Inter-rater agreement between people was
-not measured, and about 900 explicit links remain unreviewed.
+Precision rests on two gradings of one sample of 100 links; the depth-3 intervals are wide (8
+links), and about 900 explicit links remain unreviewed. The graders' agreement on individual links
+was low, so per-link verdicts, and the error taxonomy built on them, are less certain than the
+aggregate precision.
 
 \subsection{External validity}
 The study covers one country, one year, one event type and English-language reporting, and inherits
@@ -957,7 +928,7 @@ Some duplicate events remain, ongoing campaigns stay split by date, and expansio
 levels. The query rule catches missing names, places and years but not swapped roles, negation or
 tense. A campaign layer with a part-of relation would address the dominant error class directly, by
 letting reports of one campaign be linked as parts of it rather than as escalations of each other;
-review targeted at implied links, a second human auditor, and multilingual regional news are
+review targeted at implied links, adjudication between human graders, and multilingual regional news are
 natural next steps. Recording the speaker of each quotation and a \emph{disputed} flag for causes
 that another source denies would let answers present each side's account separately; both require
 a further annotation pass over the claims.
@@ -968,9 +939,9 @@ a further annotation pass over the claims.
 GDELT records what happened; the articles behind it often say why. For RQ1, metadata alone
 cannot separate causes from shuffled pairs. For RQ2, an independent second annotation calibrated
 with decoys replaced per-link human review: in the pilot it never accepted a link a person
-rejected, and at scale it passed 3\% of decoys. For RQ3, 90\% of unreviewed links were correct and
-every link with explicit causal wording was, with errors concentrated in implied links between
-reports of one ongoing protest. For RQ4, the graph answers causal questions with quoted, sourced
+rejected, and at scale it passed 3\% of decoys. For RQ3, two independent graders found 86--90\% of
+unreviewed links correct, 94--100\% of those with explicit causal wording and two-thirds of those
+resting on implied evidence, though they seldom agreed on which links were wrong. For RQ4, the graph answers causal questions with quoted, sourced
 chains, refuses questions it cannot ground, and was built with about seventeen times fewer human
 verdicts per link.
 

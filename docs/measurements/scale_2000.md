@@ -213,8 +213,10 @@ then reviewed 100 of the 1,282 AI-only edges of graph `1e309d17`, drawn at rando
 - **Applied.** The verdicts are stored in `graph/human-edge-review.v4.jsonl`
   (v3 plus 110 claim verdicts, tier `spot-check-2000`) and outrank the AI in the
   build: the 10 rejected edges are gone, the 89 accepted are human-verified.
-- **Review time.** All 100 were decided in about eight minutes, so these are
-  quick reads of the quoted evidence, not a re-reading of each article.
+- **Review time.** About two hours. The links were first read in a read-only
+  document and the verdicts entered on the review page afterwards, so the page's
+  timestamps (about eight minutes apart, first to last) record data entry, not
+  the time spent judging.
 
 **Can an AI find the bad implicit links instead?** Tried, and no.
 - A stricter AI pass (`scale/STRICT_BRIEF.md`) re-judged all 285 unchecked
