@@ -155,3 +155,9 @@ def test_demo_journey_links_the_real_article():
     # steps 1-3 name the India Post article; each mention opens it in a new tab
     assert source.count("articleLink(") >= 4
     assert 'target="_blank" rel="noopener"' in source
+
+
+def test_demo_can_rank_without_favouring_widely_reported_causes():
+    source = DEMO_PATH.read_text()
+    assert 'id="evidence-rank"' in source and "rank=evidence" in source
+    assert "p.less_reported" in source and "p.outlets" in source

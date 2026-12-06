@@ -833,33 +833,38 @@ async def demo():
 
 @app.get("/api/explain")
 async def explain_question(q: str = "", cluster: int | None = None, k: int = 5,
-                           node: str | None = None, implied: bool = False):
+                           node: str | None = None, implied: bool = False,
+                           rank: str = "coverage"):
     """Why did this happen? Ground the question, rank cause chains, explain from
     graph records only. Several matching clusters come back as a clarification."""
     g = get_graph(implied)
     if g is None:
         return {"status": "error", "error": "no_graph"}
-    return _ask(g, q, cluster, k, node, "causes")
+    return _ask(g, q, cluster, k, node, "causes", rank)
 
 
-def _ask(g, q: str, cluster, k: int, node, direction: str):
+def _ask(g, q: str, cluster, k: int, node, direction: str, rank: str = "coverage"):
+    """rank="evidence" orders chains without favouring causes that more outlets reported."""
     q = q[:300]
     k = max(1, min(k, 10))
+    if rank not in causal_query.RANKS:
+        return {"status": "error", "error": "rank must be coverage or evidence"}
     if node:
-        return causal_query.explain(g, q.strip(), k=k, node=node, direction=direction)
+        return causal_query.explain(g, q.strip(), k=k, node=node, direction=direction, rank=rank)
     if not q.strip():
         return {"status": "no_match", "question": q, "query_terms": [], "direction": direction}
-    return causal_query.explain(g, q.strip(), cluster=cluster, k=k, direction=direction)
+    return causal_query.explain(g, q.strip(), cluster=cluster, k=k, direction=direction, rank=rank)
 
 
 @app.get("/api/consequences")
 async def consequences_question(q: str = "", cluster: int | None = None, k: int = 5,
-                                node: str | None = None, implied: bool = False):
+                                node: str | None = None, implied: bool = False,
+                                rank: str = "coverage"):
     """What did this lead to? The same grounding and ranking as /api/explain, read
     downstream. Effects are only those the graph records: it was built by tracing
     the causes of protests, so it holds protests and the steps toward them."""
     g = get_graph(implied)
     if g is None:
         return {"status": "error", "error": "no_graph"}
-    return _ask(g, q, cluster, k, node, "effects")
+    return _ask(g, q, cluster, k, node, "effects", rank)
 
