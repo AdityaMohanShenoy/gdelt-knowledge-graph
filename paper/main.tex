@@ -500,7 +500,11 @@ evidence weight $w_{q_e}$ (1.0 for explicit and 0.7 for implicit evidence), a bo
 additional outlet $o_e$, and the chain's match to the question. Every sentence of an answer is
 filled from one edge record, so an answer cannot state a relation the graph does not hold, and it
 reports which ancestors were never searched. By default, unreviewed links that rest on implied
-evidence are withheld (Section~\ref{sec:audit}).
+evidence are withheld (Section~\ref{sec:audit}). Because the outlet bonus favours causes that many
+outlets report, the user can instead rank by evidence alone, which drops the bonus. Each chain
+also reports its coverage, the outlet count of its least reported link, and a chain with at most
+half the coverage of the best-covered chain shown is marked as less widely reported
+(Section~\ref{sec:framing}).
 
 \begin{algorithm}[!htbp]
 \caption{Query: why did $x$ happen?}
@@ -917,6 +921,26 @@ graph is a structured record of reported causation, and its answers should be re
 Agreement $\kappa$ was measured between two independent annotations by the annotator, not between
 two people.
 
+\subsection{Framing and source bias}\label{sec:framing}
+Coverage of a contested event is rarely balanced: most outlets may attribute a protest to one cause
+while a few attribute it to another. The graph does not adjudicate between them. Each stated cause
+is kept on its own quotation, and a link that one outlet reports is never removed because others
+report something else. Because only the best chain per root cause is returned, competing
+explanations appear side by side, each with its quotation, source and outlet count. The default
+ranking is not neutral, however: the outlet bonus places widely reported causes first. Ranking by
+evidence alone changes what a reader sees first. For the farmers' question of
+Section~\ref{sec:results}, the default ranking leads with the demand for a legal MSP guarantee,
+reported by five outlets, whereas ranking by evidence leads with chains reported by single outlets
+in which the protest is a response to police force against the marchers (``in protest against the
+way Haryana government fired bullets and tear gas shells at farmers''). Three forms of bias remain
+unaddressed. A denial (``officials said the protest was not about X'') is not recorded: no
+rejection code means \emph{contradicted}, so a disputed cause is indistinguishable from an
+undisputed one. Who makes each claim (protesters, officials, police or the outlet in its own voice)
+is visible in many quotations but is not stored as a field, so the graph cannot contrast one
+side's account with the other's. Finally, outlet counts measure media attention within an
+English-language, GDELT-indexed corpus, not the truth of a claim, and viewpoints that this corpus
+never carries cannot appear at all.
+
 \subsection{Conclusion validity}
 Precision rests on one audit of 100 links by one person; the 95\% interval for overall precision
 is 82--94\%, and the depth-3 interval is wide (8 links). Inter-rater agreement between people was
@@ -934,7 +958,9 @@ levels. The query rule catches missing names, places and years but not swapped r
 tense. A campaign layer with a part-of relation would address the dominant error class directly, by
 letting reports of one campaign be linked as parts of it rather than as escalations of each other;
 review targeted at implied links, a second human auditor, and multilingual regional news are
-natural next steps.
+natural next steps. Recording the speaker of each quotation and a \emph{disputed} flag for causes
+that another source denies would let answers present each side's account separately; both require
+a further annotation pass over the claims.
 
 %% ---------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}

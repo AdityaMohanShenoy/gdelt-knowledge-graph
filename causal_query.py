@@ -289,13 +289,19 @@ def paths_to(graph: Graph, target: str, depth: int = MAX_DEPTH,
     return found
 
 
-def path_score(path: list[dict], relevance: dict[str, float], top: float) -> float:
-    """Orders paths: weaker, implicit, single-source links and distance from the
-    question all lower it. Not a probability."""
+RANKS = ("coverage", "evidence")
+
+
+def path_score(path: list[dict], relevance: dict[str, float], top: float,
+               by_outlets: bool = True) -> float:
+    """Orders paths: weaker, implicit links and distance from the question lower it;
+    with by_outlets, so do single-source links. Not a probability. by_outlets=False
+    stops a widely reported cause outranking a rarely reported one on coverage alone."""
     score = 1.0
     for e in path:
         score *= (e["strength"] or 0) * QUALITY.get(e["evidence_quality"], 0.5)
-        score *= 1 + 0.1 * max(0, e["corroboration_count"] - 1)
+        if by_outlets:
+            score *= 1 + 0.1 * max(0, e["corroboration_count"] - 1)
     nodes = {path[0]["source"], *(e["target"] for e in path)}
     fit = max(relevance.get(n, 0.0) for n in nodes) / top if top else 0.0
     return round(score * (0.5 + 0.5 * fit), 6)
@@ -325,11 +331,14 @@ EFFECTS_SCOPE = ("The graph was built by tracing the causes of protests, so the 
 
 
 def explain(graph: Graph, question: str, cluster: int | None = None, k: int = 5,
-            node: str | None = None, direction: str = "causes") -> dict:
+            node: str | None = None, direction: str = "causes", rank: str = "coverage") -> dict:
     """Why did X happen (direction="causes"), or what did X lead to ("effects").
     `node` skips grounding: the caller already picked the event (a topic list)."""
     if direction not in ("causes", "effects"):
         raise ValueError(f"direction must be causes or effects, not {direction!r}")
+    if rank not in RANKS:
+        raise ValueError(f"rank must be coverage or evidence, not {rank!r}")
+    by_outlets = rank == "coverage"
     upstream = direction == "causes"
     if node is not None:
         if node not in graph.nodes:
@@ -346,7 +355,7 @@ def explain(graph: Graph, question: str, cluster: int | None = None, k: int = 5,
     scores, targets = grounding["scores"], grounding["targets"]
     top = max(scores[t] for t in targets)
     candidates = [p for t in targets for p in paths_to(graph, t, direction=direction)]
-    ranked = sorted(candidates, key=lambda p: (-path_score(p, scores, top),
+    ranked = sorted(candidates, key=lambda p: (-path_score(p, scores, top, by_outlets),
                                               [e["id"] for e in p]))
     # Keep the best chain per far end (root cause, or final effect), so one does
     # not fill every slot.
@@ -359,6 +368,9 @@ def explain(graph: Graph, question: str, cluster: int | None = None, k: int = 5,
         chosen.append(p)
         if len(chosen) == k:
             break
+    # A chain is as widely reported as its least reported link.
+    outlets = [min(e["corroboration_count"] for e in p) for p in chosen]
+    most = max(outlets, default=0)
     sub_nodes, sub_edges = ancestors(graph, targets, direction=direction)
     covered = {e["id"] for p in chosen for e in p}
     total = sum(graph.edges[e]["strength"] or 0 for e in sub_edges)
@@ -372,16 +384,20 @@ def explain(graph: Graph, question: str, cluster: int | None = None, k: int = 5,
     return {
         "status": "ok",
         "direction": direction,
+        "rank": rank,
         "question": question,
         "graph_version": graph.version,
         "cluster": grounding["cluster"],
         "matched": grounding.get("matched", []),
         "targets": [node_card(graph, t, scores) for t in targets],
-        "paths": [{"score": path_score(p, scores, top),
+        "paths": [{"score": path_score(p, scores, top, by_outlets),
+                   "outlets": n,
+                   # Reported by at most half as many outlets as the best-covered chain shown.
+                   "less_reported": most > 1 and n * 2 <= most,
                    "nodes": [node_card(graph, n, scores)
                              for n in [p[0]["source"], *(e["target"] for e in p)]],
                    "edges": [edge_card(e) for e in p],
-                   "text": sentence(graph, p)} for p in chosen],
+                   "text": sentence(graph, p)} for p, n in zip(chosen, outlets)],
         "coverage": {
             # Share of the recorded links above (or below) the targets, by edge
             # strength, that the returned paths account for.

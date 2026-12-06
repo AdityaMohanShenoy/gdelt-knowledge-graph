@@ -201,6 +201,8 @@ button.node:hover { border-color: var(--amber); }
 .badge { white-space: nowrap; display: inline-block; margin-bottom: 4px; font-size: 12px; border-radius: 4px; padding: 1px 6px; margin-right: 6px; border: 1px solid currentColor; }
 .badge.person { color: var(--green); }
 .badge.implied { color: var(--coral); }
+.chain-meta { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+.chain-meta .badge { color: var(--amber); margin-left: 6px; }
 .reveal { opacity: 0; animation: show .5s ease forwards; }
 @keyframes show { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; animation: none; } }
@@ -282,6 +284,7 @@ button.node:hover { border-color: var(--amber); }
         <div class="browse-list" id="browse-list"><p class="status">Loading the list…</p></div>
       </details>
       <label class="opt"><input type="checkbox" id="implied"> Include links that are only implied and not yet checked by a person<span id="hidden-note"></span></label>
+      <label class="opt"><input type="checkbox" id="evidence-rank"> Rank by evidence alone, so a cause reported by many outlets does not come first for that reason</label>
     </div>
     <button type="button" id="back" hidden></button>
     <div id="answer" aria-live="polite"></div>
@@ -381,7 +384,8 @@ function render(d, q, saved, direction, node) {
       row += nodeCard(n, j === p.nodes.length - 1 && direction === "causes" || j === 0 && direction === "effects", t); t += 220;
       if (p.edges[j]) { row += linkCard(p.edges[j], t); t += 220; }
     });
-    html += `<div class="chain">${row}</div>`;
+    const outlets = p.outlets != null ? `<p class="chain-meta">Reported by ${p.outlets === 1 ? "1 outlet" : `${p.outlets} outlets`} at its least reported link${p.less_reported ? '<span class="badge">Less widely reported</span>' : ""}</p>` : "";
+    html += `${outlets}<div class="chain">${row}</div>`;
   });
   if (cov.not_searched && cov.not_searched.length) html += `<p class="status">${cov.not_searched.length === 1 ? "1 earlier event in this story was" : `${cov.not_searched.length} earlier events in this story were`} never searched for their own causes.</p>`;
   answerEl.innerHTML = html;
@@ -438,10 +442,10 @@ async function ask(q, cluster, node, fromBack) {
   if (!fromBack && !(last && last.q === q && last.cluster == cluster && last.node == node && last.dir === dir)) trail.push({ q, cluster, node, dir });
   showBack();
   answerEl.innerHTML = `<p class="status">Searching the graph…</p>`;
-  const implied = document.getElementById("implied").checked;
+  const implied = document.getElementById("implied").checked, byEvidence = document.getElementById("evidence-rank").checked;
   const qs = new URLSearchParams(node ? {} : { q }); if (cluster != null) qs.set("cluster", cluster);
   if (node) qs.set("node", node);
-  const url = `/api/${dir === "causes" ? "explain" : "consequences"}?${qs}${implied ? "&implied=true" : ""}`;
+  const url = `/api/${dir === "causes" ? "explain" : "consequences"}?${qs}${implied ? "&implied=true" : ""}${byEvidence ? "&rank=evidence" : ""}`;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error(res.status);
@@ -451,7 +455,7 @@ async function ask(q, cluster, node, fromBack) {
   } catch (err) {
     if (mine !== reqId) return;
     if (!featured.length) await loadFeatured();
-    const snap = featured.find(f => f.q === q && f.direction === dir && cluster == null && !node && !implied);
+    const snap = featured.find(f => f.q === q && f.direction === dir && cluster == null && !node && !implied && !byEvidence);
     if (snap) render(snap.answer, q, true, dir);
     else answerEl.innerHTML = `<p class="status">The graph service did not answer. Check the connection and ask again, or pick a featured question, which works offline.</p>`;
   }
@@ -506,6 +510,11 @@ browseList.addEventListener("click", e => {
   if (b) { ask(b.dataset.label, null, b.dataset.node); answerEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
 });
 document.getElementById("implied").addEventListener("change", loadBrowse);
+/* Re-rank the answer on screen at once. */
+document.getElementById("evidence-rank").addEventListener("change", () => {
+  const last = trail[trail.length - 1];
+  if (last && last.dir === direction) ask(last.q, last.cluster, last.node, true);
+});
 
 document.getElementById("qform").addEventListener("submit", e => { e.preventDefault(); ask(document.getElementById("q").value); });
 

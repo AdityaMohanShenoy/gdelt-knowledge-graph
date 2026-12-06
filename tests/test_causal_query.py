@@ -225,3 +225,30 @@ def test_years_outside_2024_are_refused():
 def test_answers_say_which_words_they_matched():
     r = explain(published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?")
     assert r["matched"] == ["farmers", "protesting", "Punjab", "Haryana", "border", "February", "2024"]
+
+
+def test_ranking_by_evidence_drops_the_outlet_bonus():
+    q = "Why were farmers protesting at the Punjab-Haryana border in February 2024?"
+    by_coverage = explain(published(), q)
+    by_evidence = explain(published(), q, rank="evidence")
+    assert by_coverage["rank"] == "coverage" and by_evidence["rank"] == "evidence"
+    for p in by_evidence["paths"]:
+        bare = 1.0
+        for e in p["edges"]:
+            bare *= e["strength"] * {"explicit": 1.0, "implicit": 0.7}[e["evidence_quality"]]
+        assert p["score"] <= round(bare, 6) + 1e-9  # relevance factor only lowers it
+    scores = [p["score"] for p in by_evidence["paths"]]
+    assert scores == sorted(scores, reverse=True)
+    try:
+        explain(published(), q, rank="votes")
+        raise AssertionError("an unknown rank must be refused")
+    except ValueError:
+        pass
+
+
+def test_chains_report_their_outlets_and_flag_the_less_reported():
+    r = explain(published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?")
+    most = max(p["outlets"] for p in r["paths"])
+    for p in r["paths"]:
+        assert p["outlets"] == min(e["corroboration_count"] for e in p["edges"])
+        assert p["less_reported"] == (most > 1 and p["outlets"] * 2 <= most)
