@@ -38,20 +38,19 @@ Graphs: An Evidence-Grounded Algorithm for Building and Querying Causal Chains o
 \affil{\orgname{Withheld for double-anonymous review}}
 
 \abstract{Event databases such as GDELT record what happened in the news, but not why. We
-first show that causes cannot be recovered from GDELT metadata: on 2024 Indian protest events, a
-scorer fusing six metadata channels retained shuffled event pairs as often as genuine ones, and
-none of the 322 candidates it proposed was a cause supported by the source text. We then present
-an algorithm that turns the articles behind GDELT records into a queryable causal knowledge graph.
-It extracts events and grievances as verbatim spans, merges reports of the same event across
-articles under cannot-link constraints, proposes candidate causes, and accepts a link only when
-the article states it, storing the exact supporting quotation. An independent second annotation,
-mixed one-to-one with decoys, gates every unreviewed link, and cycles are removed by adjudicating
-the quotations on each cycle. A query algorithm answers ``why did this happen?'' and ``what did it
-lead to?'' with ranked cause chains in which every step is quoted and sourced, and refuses
-questions about places, names or years the graph does not contain. The annotator is pluggable; we used
-language model agents. On 2{,}000 articles the algorithm built 1{,}416 sourced causal
-links explaining 358 of 373 protests, while human verdicts per published link fell from 1.18 to
-0.07. Two people independently graded 100 random unreviewed links and found 90\% and 86\% correct:
+first show that GDELT metadata cannot recover causes. On 2024 Indian protest events, a scorer
+fusing six metadata channels kept shuffled event pairs as often as genuine ones, and none of the
+322 candidates it proposed was a cause the source text supports. We then present an algorithm that
+turns the articles behind GDELT records into a queryable causal knowledge graph. It extracts events
+and grievances as verbatim spans, merges reports of the same event across articles under
+cannot-link constraints, proposes candidate causes, and accepts a link only when the article states
+it, storing the exact quotation. Every unreviewed link must also pass an independent second
+annotation mixed one-to-one with decoys, and each cycle is broken at the link its quotation fails
+to support. A query algorithm answers ``why did this happen?'' and ``what did it lead to?'' with
+ranked cause chains in which every step is quoted and sourced. It refuses questions about places,
+names or years the graph does not contain. The annotator is pluggable; we used language model
+agents. On 2{,}000 articles the algorithm built 1{,}416 sourced causal links explaining 358 of
+373 protests, and human verdicts per published link fell from 1.18 to 0.07. Two people independently graded 100 random unreviewed links and found 90\% and 86\% correct:
 94--100\% of links with explicit wording and 67\% of those resting on implied evidence. They
 rarely agreed on which links were wrong ($\kappa=0.09$).}
 
@@ -69,20 +68,20 @@ farmers march on Delhi in February 2024, and what followed the killing of a trai
 Kolkata in August 2024? The records cannot answer such questions. They hold actors, CAMEO event
 codes \citep{cameo}, places and dates, so any causal claim derived from them rests on
 co-occurrence, and machine-coded event data are already noisy at that level \citep{hammond}. The
-articles behind the records are different: they frequently \emph{state} a cause, in phrases such
+articles behind the records often do: they \emph{state} a cause, in phrases such
 as ``protesting against'', ``in response to'' or ``after their march was stopped''.
 
 Research on temporal knowledge graphs (TKGs) has largely optimised link-prediction and forecasting
 metrics over such records. A recent survey of causal reasoning over TKGs \citep{survey} argued
 that the field rewards temporal association rather than causal validity, and that verifiable
-evidence grounding is the missing ingredient. This article puts that argument into practice. It
-describes, and evaluates at scale, an algorithm that starts from GDELT and ends with a causal
-knowledge graph \citep{hogan} in which every link carries the sentence that supports it, its
-source URL and its dates, so that any answer the graph gives can be traced to the text.
+evidence grounding is the missing ingredient. We act on that argument with an algorithm that
+starts from GDELT and ends with a causal knowledge graph \citep{hogan}, and we evaluate it at
+scale. Every link in the graph carries the sentence that supports it, its source URL and its
+dates, so any answer the graph gives can be traced back to the text.
 
 Building such a graph by hand does not scale, and delegating annotation to a language model raises
-an obvious question: how far can its unreviewed output be trusted? We therefore treat the
-annotator as replaceable and fallible, constrain what it can assert, and measure where it fails.
+an obvious question: how far can its unreviewed output be trusted? We treat the annotator as
+replaceable and fallible, limit what it can assert, and measure where it fails.
 The study is organised around four research questions.
 
 \begin{description}
@@ -94,7 +93,7 @@ review as the acceptance gate for annotated causal links?
 human effort does construction require?
 \end{description}
 
-The contributions are as follows.
+The article makes four contributions.
 \begin{enumerate}
 \item A negative result (RQ1): a six-channel metadata scorer over GDELT cannot distinguish genuine
 cause--effect pairs from shuffled ones, and none of its candidates is supported by the source text.
@@ -137,10 +136,10 @@ TKG research has concentrated on completion and forecasting, through time-aware 
 Validity periods of facts have been derived directly \citep{leblay}, and temporal question
 answering has its own benchmarks \citep{cronkgqa,jia21,multitq}. More recent models identify
 causal sub-histories for extrapolation \citep{csi} or model how the confidence of a rule decays
-over time \citep{huang24}. As the survey cited above observed \citep{survey}, these methods
-optimise ranking metrics over associations; none returns a cause that a reader can verify in a
-source text. Our query algorithm, by contrast, performs no inference beyond the stored links: its
-explanations are paths whose every edge is a quoted statement.
+over time \citep{huang24}. These methods optimise ranking metrics over associations
+\citep{survey}, and none returns a cause that a reader can check against a source text. Our query
+algorithm infers nothing beyond the stored links: each explanation is a path in which every edge
+is a quoted statement.
 
 \subsection{Causal relations in text}
 Annotated resources for causal language include the Penn Discourse Treebank \citep{pdtb},
@@ -171,8 +170,8 @@ Merging reports of the same event is a clustering problem with background knowle
 must never be joined. Cannot-link constraints were introduced for constrained $k$-means
 \citep{wagstaff}; we apply them to union--find merging, where a human-accepted causal link between
 two nodes forbids their union. A causal graph must also be acyclic. Strongly connected components,
-found with Tarjan's algorithm \citep{tarjan}, locate every cycle; rather than removing the weakest
-edge, we remove the edge whose quotation fails to support it, since a confidence-based rule removed
+found with Tarjan's algorithm \citep{tarjan}, locate every cycle. We remove the edge whose
+quotation fails to support it, not the weakest edge, because a confidence-based rule removed
 correct links in testing.
 
 \subsection{Positioning}
@@ -241,14 +240,14 @@ A(c)=\textit{accept} \land B(c)\neq\textit{reject}\bigr).
 \end{equation}
 \end{definition}
 
-A human verdict therefore always outranks the annotator, and an unreviewed claim needs two
+So a human verdict always outranks the annotator, and an unreviewed claim needs two
 independent acceptances (or an acceptance and an abstention).
 
 \begin{definition}[Causal order and search status]
 A claim $(u\rightarrow t)$ is admissible only if $\tau^-_u\le\tau^+_t$, that is, $u$ is not dated
 after its effect. Each node reached during expansion records one of three statuses: causes found,
 searched with no cause found, or never searched. The absence of a cause and the absence of a search
-therefore remain distinct.
+stay distinct.
 \end{definition}
 
 The task is: given GDELT event records $R$, construct $G$ such that (i) every edge has at least one
@@ -344,13 +343,11 @@ The annotator sees one effect, the full articles reporting it, and its candidate
 candidate only when the text states or plainly shows the link (``over'', ``in response to'',
 ``protesting against'', an earlier stage of the same dispute, or the call that organised the
 effect), never on timing or topic alone. An acceptance records a relation from
-Table~\ref{tab:rubric}, a strength, an evidence type and an exact quotation, which is checked
+Table~\ref{tab:rubric}, a strength (3 if stated, 2 if hedged or one of several causes, 1 if
+implied; implied evidence always gets 1), an evidence type and an exact quotation, which is checked
 character by character against the article. A rejection records one of eight reason codes and is
 kept as a hard negative. A quarter of targets are annotated twice, independently, to measure
 agreement as Cohen's $\kappa$ \citep{cohen}.
-
-An acceptance also records a strength of 3 (stated), 2 (hedged, or one of several causes) or 1
-(implied); implied evidence always carries strength 1.
 
 \begin{table}[!htbp]
 \caption{Annotation rubric. Top: the five relations an acceptance records, with the number of
@@ -400,7 +397,7 @@ nor quotations. Each packet mixes accepted claims one-to-one with claims the fir
 rejected for the same effects, so that an annotator that accepts indiscriminately would pass the
 decoys too; the decoy pass rate is reported with every build. The
 gate is applied once, when the graph is compiled, while expansion follows first-pass acceptances.
-A cause reached only through a link the gate later removes therefore stays in the graph without a
+As a result, a cause reached only through a link the gate later removes stays in the graph with no
 path to any protest.
 
 \begin{algorithm}[!htbp]
@@ -488,7 +485,7 @@ incoming quotations, and groups nodes into \emph{stories}, the weakly connected 
 When two stories match almost equally, it asks which is meant rather than guessing.
 
 Word overlap alone would answer a question about a place or a year the graph never mentions with
-whichever story shares its other words. A story is therefore eligible only if it contains every
+whichever story shares its other words. So a story is eligible only if it contains every
 capitalised name, every known place name (in any case) and every figure in the question, and a
 year other than 2024 is refused outright. When no story qualifies, the answer names the missing
 terms and offers the closest story, marked as not matching. Every answer also lists the question
@@ -539,10 +536,9 @@ final graph is built over all 2{,}000.
 
 \paragraph{Protocol.} In the pilot, a person reviewed every accepted link, which calibrates the
 gate. In the scale-up, no person took part in construction. Afterwards, 100 links were drawn at
-random from the graph as then compiled (1{,}426 links, of which 1{,}282 rested only on annotator
-verdicts), choosing among those 1{,}282, and one
-author judged each on a web form showing its nodes, quotations and annotations, as correct,
-incorrect or unsure. The 10 links judged incorrect were removed, which gives the published graph
+random from the 1{,}282 that rested only on annotator verdicts in the graph as then compiled
+(1{,}426 links in all). One author judged each as correct, incorrect or unsure on a web form
+showing its nodes, quotations and annotations. The 10 links judged incorrect were removed, which gives the published graph
 of 1{,}416 links. Later, a second person from outside the project graded the same 100 links
 independently, in a shuffled order, on a spreadsheet showing each link's cause, effect, relation
 with its definition, quotations and article links, but neither the first verdicts nor the evidence
@@ -583,19 +579,18 @@ codes and lag, retained 5.4\% of 1{,}147 genuine pairs, 4.0\% of 557 shuffled pa
 of shuffled pairs and so carries no signal. When the articles behind the 322 candidates it proposed
 for 23 targets were read, none was a cause the text supports. The text-based annotator, by
 contrast, accepted none of 60 shuffled and none of 35 valid future controls in a blind test, while
-re-accepting 27 of 32 known positives. The answer to RQ1 is negative: the information needed to
-identify causes is in the article text, not in the event records.
+re-accepting 27 of 32 known positives. So the answer to RQ1 is no: what
+identifies a cause is in the article text, not in the event records.
 
 \subsection{RQ2: calibrating and applying the gate}
 The pilot graph had 207 links from 2{,}748 annotated candidates, with agreement between independent
 annotations of $\kappa=0.78$--$0.93$. The second annotation accepted 148 links and rejected 59. A
 person then reviewed all 207 and rejected 31, \textbf{all of them among the 59 the second annotation
-had rejected}; none of the 148 it accepted was rejected (Table~\ref{tab:calib}). The second
-annotation's acceptances are therefore strong evidence, while its rejections are close to a coin
-toss (31 of 59 correct). The pilot's second annotation passed 18 of 203 decoys (9\%). In the
+had rejected}; none of the 148 it accepted was rejected (Table~\ref{tab:calib}). Its acceptances
+are strong evidence; its rejections were right 31 times in 59, little better than a coin toss. The pilot's second annotation passed 18 of 203 decoys (9\%). In the
 scale-up, 19 fresh annotator instances re-judged all 1{,}352 accepted links without a human verdict;
-the gate removed 143 of them and passed 44 of 1{,}352 decoys (3\%), so the second annotation was
-discriminating rather than permissive. It rejected 11\% of first-pass acceptances, against 28\% in
+the gate removed 143 of them and passed 44 of 1{,}352 decoys (3\%), so the second annotation did
+discriminate. It rejected 11\% of first-pass acceptances, against 28\% in
 the pilot, which is consistent either with more precise first annotations under the revised rubric
 or with a more lenient second pass on the hardest cases; no person has checked the 143 removed
 links, and on the pilot's evidence about half of them would have been correct.
@@ -625,10 +620,10 @@ Table~\ref{tab:funnel} traces the scale-up from GDELT-linked articles to the fin
 Table~\ref{tab:levels} the causal linking at each depth, where agreement remained high
 ($\kappa=0.82$--$0.89$). Recall is the share of causes stated in an article that some candidate
 represented; correcting for causes already linked raises it as shown. \textsc{Recover} added most
-of what retrieval missed by creating stated causes as new nodes (of 177 stated causes annotated, 145 were accepted and 138 kept by the gate; the other
-rounds, which re-searched the target's own pool, the whole corpus and the new nodes' own causes,
-added 54, 36 and 41 kept links, and a second pass over stated causes 19), after
-which further search converged, the last round accepting 3 of 113 candidates.
+of what retrieval missed by creating stated causes as new nodes: of 177 stated causes annotated,
+145 were accepted and 138 kept by the gate. The other rounds re-searched the target's own pool, the
+whole corpus and the new nodes' own causes, adding 54, 36 and 41 kept links, and a second pass
+over stated causes added 19. Search then converged; the last round accepted 3 of 113 candidates.
 
 \begin{table}[!htbp]
 \caption{From GDELT to the final graph (scale-up)}
@@ -747,10 +742,9 @@ in ten are correct, chance alone produces high raw agreement, and $\kappa$ credi
 on the rare errors \citep{feinstein}. Only two links were rejected by both graders, and both are
 \rel{escalates} links between two stages of one campaign. Of the four explicit links the second
 grader rejected, three carry a quotation that supports a different link from the one recorded: for
-example, talks that ended a protest recorded as having set it off. Whether a given implied link is
-right is therefore itself a matter on which careful readers differ; what both gradings support is
-the aggregate result, about nine links in ten correct, and the gap between explicit and implied
-evidence.
+example, talks that ended a protest recorded as having set it off. Careful readers can disagree on
+whether a given implied link is right. What both gradings support is the aggregate: about nine
+links in ten correct, and a clear gap between explicit and implied evidence.
 
 \paragraph{Error taxonomy.} Table~\ref{tab:errors} lists the ten links judged incorrect. All ten
 rest on implied evidence at strength 1, and nine lie at depth 2. By relation, five are
@@ -774,8 +768,8 @@ knowledge but the quoted text does not state it: two links attribute a Supreme C
 a farmer leader's hunger strike and his refusal of hospital care, and one treats an allotment
 letter as the cause of the land dispute of which it is part.
 \end{itemize}
-The dominant failure is therefore not fabrication, which the verbatim check prevents, but
-over-reading of implied evidence, chiefly within one campaign. A stricter re-annotation of the
+The verbatim check rules out fabricated quotations; the main failure is over-reading of
+implied evidence, mostly within one campaign. A stricter re-annotation of the
 implied links, tried as a filter, rejected 8 of the 10 wrong links but kept only 6 of the 20
 correct ones, against a pre-set bar of 16, so it was not applied; the query service instead
 withholds unreviewed implied links by default.
@@ -841,7 +835,7 @@ first annotation's quotation; requiring the stored quotation to mention both end
 caught this error, and is a cheap check to add.
 
 \subsection{RQ4: querying and human effort}
-The case study above shows that the graph answers causal questions with traceable chains. The
+The case studies above show that the graph answers causal questions with traceable chains. The
 refusal rule was tested on adversarial questions: a question about a border between two places the
 graph never links, or about a year other than 2024, is refused with the missing terms named, and
 the closest story is offered instead. Questions whose words all occur in the graph but whose
@@ -851,16 +845,15 @@ caught by the rule; the list of matched words exposes them to the reader.
 In the pilot a person issued 207 link verdicts for 176 published links, 1.18 per link. In the
 scale-up no new human verdicts were made during construction (the pilot's verdicts stayed in $H$);
 20{,}129 causal claims, 8{,}913 same-event pairs and 16{,}604 node pairs were annotated
-automatically, and a person audited 100 links, 0.07 per published link. Human
-verdicts per published link thus fell about seventeen-fold. Before any person looked, the safeguards
+automatically, and a person audited 100 links, 0.07 per published link. That is about
+seventeen times fewer human verdicts per published link. Before any person looked, the safeguards
 caught errors at every stage: the blind gate removed 143 links in the main pass and 32 in the
 recovery rounds, cycle adjudication dropped 11, the cannot-link constraint blocked 5 merges,
 re-annotation reversed 4 merges, and the date cap corrected 54 dates of undated stated causes.
 
 \paragraph{Cost and duration.} Token usage, model calls and compute time were not logged, so we
-report the measures that were recorded. Annotation ran as batches of claims handed to sub-agents, about 14 annotated claims per
-retained link. No
-paid API was used, and embeddings ran on a CPU. From screening of the 1{,}700 new articles to the
+report the measures that were recorded. Annotation ran as batches of claims handed to
+sub-agents, about 14 annotated claims per retained link. No paid API was used, and embeddings ran on a CPU. From screening of the 1{,}700 new articles to the
 compiled graph took about three days of calendar time (11--14 November 2026). Human time was
 about two hours for the pilot review of 207 links and about two hours for the 100-link audit, in
 which the links were first read in a read-only document and the verdicts entered afterwards.
@@ -956,8 +949,8 @@ Withheld for review.
 \item \textbf{Funding.} The authors did not receive support from any organisation for the submitted work.
 \item \textbf{Competing interests.} The authors have no competing interests to declare that are relevant to the content of this article.
 \item \textbf{Ethics approval.} Not applicable. The study uses published news articles and the
-public GDELT event database; no human participants were involved apart from the authors' own
-annotations.
+public GDELT event database; no human subjects were studied. The only people involved were annotators: one
+author and a second grader from outside the project.
 \item \textbf{Data availability.} The compiled graph, rubrics, annotation records and measurement
 reports are available in the anonymised repository \url{https://anonymous.4open.science/r/causal-kg-gdelt/}.
 \item \textbf{Code availability.} The pipeline, compiler, query service and tests are available in
