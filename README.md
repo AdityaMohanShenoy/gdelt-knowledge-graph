@@ -8,6 +8,101 @@ The previous Python exploration pipeline and dashboard are preserved in [archive
 
 See [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) for the research context and [docs/techstack.md](docs/techstack.md) for the technology choices.
 
+## Journal manuscript revision
+
+The anonymous [PDF](paper/main.pdf), [LaTeX source](paper/main.tex) and
+[bibliography](paper/refs.bib) target the Journal of Intelligent Information
+Systems. The guide's 15,000-word budget comes from KAIS. The current
+[JIIS instructions](https://link.springer.com/journal/10844/submission-guidelines)
+could not be retrieved. TeXcount gives 8,557 manuscript units including math
+and 1,835 bibliography words. Adding 500 for each of seven tables and two
+figures gives **14,892**. The five pseudocode blocks have no separate surcharge.
+
+The [review archive](paper/anonymous-review.zip) contains code, the published
+graph, tests and anonymised row-level results. Its [README](paper/anonymous/README.md)
+describes the comparison inputs, model calls, grading and limitations. The
+archive has no public hosting URL. Keep the private evaluation ZIP, response
+cache and credentials outside the release.
+
+Run from the checkout with Python 3.11+ to recompute the tables offline.
+Tectonic rebuilds the PDF into a separate directory.
+
+```bash
+python -m paper.evaluation
+mkdir -p /tmp/jiis-build
+tectonic -X compile paper/main.tex --outdir /tmp/jiis-build --keep-logs --keep-intermediates
+```
+
+The pilot comparison covers 207 first-pass acceptances with human decisions.
+The original gate achieved 91.4% conditional F1 and rejected all 31 human
+negatives. Unconditional extraction recall remains unknown. Of 34 paired
+questions, the primary judge credited 17 graph answers, 12 closed-book answers
+and 33 retrieval-augmented answers. These are automatic reference matches.
+The [evaluation script](paper/evaluation.py) also compares GPT-5.6 Terra and
+GPT-5.4 on the same questions with the same five passages. The paired study
+holds the generation prompt fixed and adds up to five paths from a model-selected
+protest. Claude Sonnet 5.6 and Gemini 3.8 Flash independently scored the answers.
+Each credited 33 article-only and 34 hybrid answers per generator. Both judges
+credited more directed connections with the graph. Sonnet found full citation
+support for a smaller share of hybrid claims. The extra hit for each generator
+came from the same question about the Haryana doctors' strike.
+
+A separate 100-prompt stress test compares Claude Sonnet 5.6 with Kimi K3.1
+Pro. It contains 80 questions about 17 events and 20 controls. With five
+items, GPT-5.4 mini credited 79 article-only and 75 hybrid answers for
+Sonnet, and 81 and 73 for Kimi. With seven items the corresponding counts
+were 81 and 75 for Sonnet and 83 and 72 for Kimi. Gemini also favoured
+article-only retrieval in all four comparisons. Table 7 also reports a
+separate regrading of the same five-item answers alongside the standalone
+graph. GPT-5.4 mini credited 26 graph responses and Gemini credited 29.
+The graph matched 28 prompts and returned paths for 27. The private review
+page covers the original five-item comparison, excluding graph-only responses.
+The 300-candidate comparison uses an automated reference. Neither study is
+counted as human-verified. The existing human audits remain separate.
+
+### Local event grounding
+
+The optional research query combines BM25, date and participant matching,
+MiniLM embeddings and a local cross-encoder. It returns stored paths and
+source URLs. The dashboard continues to use the original implementation.
+Install the ML group and cache the two checkpoints as described in the
+[review instructions](paper/anonymous/README.md#event-grounding-experiment).
+
+```bash
+HF_HUB_OFFLINE=1 uv run --no-sync python -m paper.evaluation --ground "Why did farmers block railway tracks in Punjab on 10 March 2024?"
+```
+
+Table 7 panel D regrades the original five-item answers alongside both graph
+versions. GPT-5.4 mini and Gemini gave the original graph 34 and 29 passes
+and the revised graph 64 and 51. The 100 prompts informed rule development.
+Article RAG still scored highest. Compare within panels since the judges
+can change decisions when the answer list changes.
+
+The separate 12-question check uses new prompts about links accepted by
+both graders in other graph components. The revised system selected all
+12 intended protests and included 11 exact audited edges. Both judges
+credited 12 answers. The references favour graph lookup and the new QA
+grades are automated. The graph, old scores and private review queues
+remain unchanged.
+
+### Private review
+
+Generate a standalone review page with the original ZIP. The populated
+page contains news texts and must stay outside the public review artifact.
+It works locally in a browser and has separate link and QA queues. Save
+a draft to keep a backup. Sign off only on personal ratings and keep the
+signed file private. Partial exports report counts. A completed queue
+enables the human comparison in the command below.
+
+```bash
+python -m paper.evaluation --archive "$EVALUATION_ZIP" --review "$REVIEW_PAGE"
+python -m paper.evaluation --signed "$SIGNED_JSON"
+```
+
+See the review README for sampling weights, grading, privacy and rerun
+instructions. The dedicated OpenRouter key reported USD 9.11 in cumulative
+usage against the USD 10 cap after the grounding comparison.
+
 ## Agent and contribution workflow
 
 Repository-wide agent instructions are in [AGENTS.md](AGENTS.md). The local GitHub workflow skill is in [.agents/gh/SKILL.md](.agents/gh/SKILL.md) and defines the required commit, branch, testing, and draft pull-request process.
