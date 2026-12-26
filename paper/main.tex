@@ -1,8 +1,3 @@
-% Journal of Intelligent Information Systems (Springer) submission.
-% Springer Nature template v3.1 (Dec 2024), sn-basic reference style as the journal asks.
-% Build: tectonic -X compile main.tex   (or pdflatex, bibtex, pdflatex x2)
-% Anonymised for review: no author names, affiliations or repository URL. Restore them for the
-% camera-ready version (the author block is in the earlier ICCIDS draft, in git history).
 \documentclass[pdflatex,sn-basic,lineno]{sn-jnl}
 
 \usepackage{graphicx}
@@ -27,33 +22,35 @@
 \newcommand{\rel}[1]{\textsc{#1}}
 
 \hypersetup{hypertexnames=false}
+\hypersetup{pdfauthor={},pdfsubject={},pdfkeywords={}}
 \raggedbottom
 
 \begin{document}
 
-\title[Evidence-Grounded Causal Knowledge Graphs from GDELT]{From GDELT to Causal Knowledge
-Graphs: An Evidence-Grounded Algorithm for Building and Querying Causal Chains of Protest Events}
+\title[Evidence-Grounded Causal Graphs from News]{Evidence-Grounded Causal Knowledge Graphs
+from News: Construction, Verification and Graph-Augmented Question Answering}
 
 \author{\fnm{Anonymous} \sur{Author(s)}}
 \affil{\orgname{Withheld for double-anonymous review}}
 
-\abstract{Event databases such as GDELT record what happened in the news, but not why. We
-first show that causes cannot be recovered from GDELT metadata: on 2024 Indian protest events, a
-scorer fusing six metadata channels retained shuffled event pairs as often as genuine ones, and
-none of the 322 candidates it proposed was a cause supported by the source text. We then present
-an algorithm that turns the articles behind GDELT records into a queryable causal knowledge graph.
-It extracts events and grievances as verbatim spans, merges reports of the same event across
-articles under cannot-link constraints, proposes candidate causes, and accepts a link only when
-the article states it, storing the exact supporting quotation. An independent second annotation,
-mixed one-to-one with decoys, gates every unreviewed link, and cycles are removed by adjudicating
-the quotations on each cycle. A query algorithm answers ``why did this happen?'' and ``what did it
-lead to?'' with ranked cause chains in which every step is quoted and sourced, and refuses
-questions about places, names or years the graph does not contain. The annotator is pluggable; we used
-language model agents. On 2{,}000 articles the algorithm built 1{,}416 sourced causal
-links explaining 358 of 373 protests, while human verdicts per published link fell from 1.18 to
-0.07. Two people independently graded 100 random unreviewed links and found 90\% and 86\% correct:
-94--100\% of links with explicit wording and 67\% of those resting on implied evidence. They
-rarely agreed on which links were wrong ($\kappa=0.09$).}
+\abstract{News reports often explain why protests occur, but structured event records
+rarely preserve these explanations. We construct a graph of reported causes from
+GDELT-linked news. Each link retains a source quotation, and a second annotator
+reviews proposed links alongside hidden decoys. On 207 first-pass acceptances,
+the gate raised precision against human review from 85.0\% to 100\% and retained 148
+of 176 accepted by the reviewer. Conditional F1 was 91.4\%, compared with 90.2\%
+for a Causal News Corpus classifier, 83.2\% for keywords and 81.0\% for a one-shot
+language model. The paired F1 interval includes zero difference from the classifier.
+From 2{,}000 screened articles on Indian protests in 2024, the system produced
+1{,}416 links covering 358 of 373 protests. Two independent human graders found
+90\% and 86\% of decided links correct in a random audit. In a 34-question study,
+adding graph paths helped models identify connections between causes but reduced
+citation support. A separate verification pass improved support at the cost of
+discarding correct material. Across 100 questions and controls, replacing up to
+two of five article passages with graph paths reduced automated pass rates for
+both Claude Sonnet and Kimi. On the same development prompts, revising event
+selection and traversal raised graph-only passes from 34 to 64 under one judge
+and from 29 to 51 under another. Article retrieval remained stronger.}
 
 \keywords{causal knowledge graphs, event data, GDELT, evidence grounding, LLM-based annotation,
 causal question answering}
@@ -68,56 +65,34 @@ news reports into structured records, and analysts routinely put causal question
 farmers march on Delhi in February 2024, and what followed the killing of a trainee doctor in
 Kolkata in August 2024? The records cannot answer such questions. They hold actors, CAMEO event
 codes \citep{cameo}, places and dates, so any causal claim derived from them rests on
-co-occurrence, and machine-coded event data are already noisy at that level \citep{hammond}. The
+co-occurrence, and machine-coded event data are already noisy at that level
+\citep{hammond,wang2016monitoring}. The
 articles behind the records are different: they frequently \emph{state} a cause, in phrases such
 as ``protesting against'', ``in response to'' or ``after their march was stopped''.
 
 Research on temporal knowledge graphs (TKGs) has largely optimised link-prediction and forecasting
-metrics over such records. A recent survey of causal reasoning over TKGs \citep{survey} argued
-that the field rewards temporal association rather than causal validity, and that verifiable
-evidence grounding is the missing ingredient. This article puts that argument into practice. It
-describes, and evaluates at scale, an algorithm that starts from GDELT and ends with a causal
+metrics over such records. A survey of causal reasoning over TKGs \citep{survey} distinguishes
+temporal association from causal validity and identifies evidence grounding as an open problem.
+We study this problem through an information system that starts from GDELT and ends with a causal
 knowledge graph \citep{hogan} in which every link carries the sentence that supports it, its
 source URL and its dates, so that any answer the graph gives can be traced to the text.
 
-Building such a graph by hand does not scale, and delegating annotation to a language model raises
-an obvious question: how far can its unreviewed output be trusted? We therefore treat the
-annotator as replaceable and fallible, constrain what it can assert, and measure where it fails.
-The study is organised around four research questions.
+We constrain the annotator's decisions and test them through four research questions.
 
 \begin{description}
 \item[RQ1] Can causal links between protest events be inferred from GDELT event metadata alone?
-\item[RQ2] Can an independent second annotation, calibrated with decoys, replace per-link human
-review as the acceptance gate for annotated causal links?
+\item[RQ2] How does a blind second annotation, calibrated with decoys, trade precision against
+retention of human-accepted links in the pilot, and how does it filter scale-up claims?
 \item[RQ3] How accurate are the causal links that no person reviewed, and where do they fail?
-\item[RQ4] Can the resulting graph answer causal questions with traceable chains, and how much
-human effort does construction require?
+\item[RQ4] How often does graph traversal recover a documented cause, and what does it add to
+article retrieval when answering the same questions?
 \end{description}
 
-The contributions are as follows.
-\begin{enumerate}
-\item A negative result (RQ1): a six-channel metadata scorer over GDELT cannot distinguish genuine
-cause--effect pairs from shuffled ones, and none of its candidates is supported by the source text.
-\item An algorithm that builds an evidence-grounded causal graph from GDELT-linked articles, with
-verbatim extraction, cross-article canonicalisation under cannot-link constraints,
-quotation-backed causal linking, recovery of stated but unextracted causes, a decoy-calibrated
-second-annotation gate and cycle adjudication, at an annotation cost linear in the number of
-targets (Section~\ref{sec:method}).
-\item A query algorithm that answers causal questions from graph records alone, with ranked quoted
-chains, explicit refusal of questions the graph cannot ground, and a report of what was never
-searched (Section~\ref{sec:query}).
-\item An evaluation on 2{,}000 articles covering gate calibration, graph quality, a component
-ablation, a random audit with an error taxonomy, case studies and human effort
-(Section~\ref{sec:results}).
-\end{enumerate}
+We contribute a construction algorithm with quotation-backed links and a blind
+second review (Section~\ref{sec:method}), a query algorithm that exposes sources
+(Section~\ref{sec:query}), and a comparison with simpler baselines, two human
+audits and a grounding experiment (Section~\ref{sec:results}).
 
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:problem} formalises the problem,
-Section~\ref{sec:method} presents the construction algorithm and Section~\ref{sec:query} the query
-algorithm. Section~\ref{sec:setup} describes the experimental setup, Section~\ref{sec:results}
-reports results, Section~\ref{sec:discussion} discusses threats to validity, and
-Section~\ref{sec:conclusion} concludes.
-
-%% ---------------------------------------------------------------------------------------------
 \section{Related work}\label{sec:related}
 
 \subsection{Event databases and event knowledge graphs}
@@ -125,10 +100,13 @@ GDELT codes events from global news with the CAMEO ontology \citep{gdelt,cameo};
 curated alternative \citep{icews}, and ACLED codes political violence and protest by hand
 \citep{acled}. \citet{hammond} show that machine-coded records are unreliable
 at the micro level, through duplication and geolocation error, which is the level at which causal
-questions about individual protests are asked. EventKG \citep{eventkg} integrates event-centric
+questions about individual protests are asked. \citet{wang2016monitoring} likewise identify
+reliability and validity problems in large-scale societal-event monitoring, motivating evaluation
+against source evidence rather than treating coded records as ground truth.
+EventKG \citep{eventkg} integrates event-centric
 knowledge across sources with temporal relations, and recent work queries GDELT through knowledge
-graphs and language models \citep{myers}. None of these resources records why an event happened:
-relations between events, where present, are temporal, spatial or participatory, not causal.
+graphs and language models \citep{myers}. Their core event records and temporal or participatory
+relations do not themselves provide quotation-backed causal chains between specific events.
 
 \subsection{Reasoning over temporal knowledge graphs}
 TKG research has concentrated on completion and forecasting, through time-aware embeddings
@@ -137,17 +115,31 @@ TKG research has concentrated on completion and forecasting, through time-aware 
 Validity periods of facts have been derived directly \citep{leblay}, and temporal question
 answering has its own benchmarks \citep{cronkgqa,jia21,multitq}. More recent models identify
 causal sub-histories for extrapolation \citep{csi} or model how the confidence of a rule decays
-over time \citep{huang24}. As the survey cited above observed \citep{survey}, these methods
-optimise ranking metrics over associations; none returns a cause that a reader can verify in a
-source text. Our query algorithm, by contrast, performs no inference beyond the stored links: its
-explanations are paths whose every edge is a quoted statement.
+over time \citep{huang24}. These approaches primarily evaluate ranking or forecasting over
+structured histories. Our evaluation concerns a different object: whether a quotation supports a
+specific reported causal link. The query algorithm performs no inference beyond stored links;
+its explanations are paths whose every edge retains its supporting text.
 
 \subsection{Causal relations in text}
 Annotated resources for causal language include the Penn Discourse Treebank \citep{pdtb},
 SemEval-2010 Task~8 \citep{semeval}, Causal-TimeBank \citep{mirza}, BECauSE \citep{because},
 EventStoryLine \citep{storyline} and MAVEN-ERE \citep{mavenere}; \citet{yangsurvey}
-survey pattern-based, statistical and neural extractors. These resources annotate causal relations
-within a sentence or document. Event-graph methods support explainable causal reasoning
+survey pattern-based, statistical and neural extractors.
+
+The closest domain-specific resource is the Causal News Corpus (CNC), which labels 3{,}559
+sentences from protest news for causal relations \citep{cnc2022}. Its reported test F1 of
+81.20\% concerns sentence classification. The CASE 2022 shared task separates causal-sentence
+detection from cause, effect and signal-span extraction \citep{case2022}; the best reported F1
+scores are 86.19\% and 54.15\%, respectively. In CASE 2023, BoschAI combines transformer models,
+multi-layer sequence tagging and data augmentation for span extraction \citep{boschai2023}, while
+InterosML uses supervised contrastive learning for sentence classification \citep{interosml2023}.
+These are direct precedents for learning causal language in protest reporting. Their sentence
+and span scores cannot be compared numerically with our link-audit precision: the prediction
+units, test sets and denominators differ. We transfer a CNC sentence classifier to our pilot links
+and score it against the same human verdicts as the graph gate.
+
+These resources annotate causal relations within a sentence or document.
+Event-graph methods support explainable causal reasoning
 \citep{excar}, and CauseNet \citep{causenet} mines a web-scale graph of causal relations between
 concepts, retaining the sentences they were extracted from. News streams have been used to predict
 events \citep{radinsky} and to identify predictive causal factors \citep{balashankar}, and
@@ -175,31 +167,9 @@ found with Tarjan's algorithm \citep{tarjan}, locate every cycle; rather than re
 edge, we remove the edge whose quotation fails to support it, since a confidence-based rule removed
 correct links in testing.
 
-\subsection{Positioning}
-Table~\ref{tab:compare} contrasts the resulting graph with the resources above along the properties
-that matter for causal questions about specific events.
+Our unit of analysis is a directed link between two dated events or conditions. A link
+can cross documents, and readers can inspect the original evidence for each step.
 
-\begin{table}[!htbp]
-\caption{Comparison with related resources. ``Quoted support'' means each causal link stores the
-text that states it; ``cross-document'' means a link may join events reported in different
-articles.}
-\label{tab:compare}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}Xccccc@{}}
-\toprule
-Resource & Unit & Causal links & Quoted support & Cross-document & Dated \\
-\midrule
-GDELT, ICEWS, ACLED \citep{gdelt,icews,acled} & event record & no & -- & -- & yes \\
-EventKG \citep{eventkg} & event & no & -- & yes & yes \\
-TKG forecasting models \citep{renet,tlogic,csi} & fact quadruple & associative & no & yes & yes \\
-EventStoryLine, MAVEN-ERE \citep{storyline,mavenere} & event mention & yes & sentence & no & partly \\
-CauseNet \citep{causenet} & concept & yes & yes & yes & no \\
-This work & event or condition & yes & yes & yes & yes \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-%% ---------------------------------------------------------------------------------------------
 \section{Problem formulation}\label{sec:problem}
 
 \begin{definition}[Causal evidence graph]
@@ -245,7 +215,7 @@ A human verdict therefore always outranks the annotator, and an unreviewed claim
 independent acceptances (or an acceptance and an abstention).
 
 \begin{definition}[Causal order and search status]
-A claim $(u\rightarrow t)$ is admissible only if $\tau^-_u\le\tau^+_t$, that is, $u$ is not dated
+The retrieval criterion for a claim $(u\rightarrow t)$ is $\tau^-_u\le\tau^+_t$, that is, $u$ is not dated
 after its effect. Each node reached during expansion records one of three statuses: causes found,
 searched with no cause found, or never searched. The absence of a cause and the absence of a search
 therefore remain distinct.
@@ -279,6 +249,47 @@ to yield a byte-identical graph.
 Algorithm~\ref{alg:build} gives the overall construction. Annotation steps call an annotator $J$
 that applies a written rubric; $J$ may be a person or a model. Every step writes versioned,
 hashed artefacts that are never overwritten.
+Figure~\ref{fig:pipeline} places the stages beside a running example; the following subsections
+specify the acceptance rules.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  stage/.style={draw=black!65,rounded corners=2pt,fill=black!3,
+    text width=4.9cm,minimum height=1.6cm,align=left,inner sep=5pt,
+    font=\linespread{1}\fontsize{8}{10}\selectfont},
+  example/.style={stage,fill=white},
+  flow/.style={->,thick,draw=black!65}]
+\node[font=\small\bfseries] at (0,1) {Construction and query};
+\node[font=\small\bfseries] at (5.9,1) {Farmers' march: a running example};
+\node[stage] (s1) at (0,0) {\textbf{1. Acquire and screen}\\
+  Follow GDELT links to articles and retain protest reporting.};
+\node[example] at (5.9,0) {In 2024, Indian outlets report on the Delhi Chalo march and police action at the Punjab--Haryana border.};
+\node[stage] (s2) at (0,-2.3) {\textbf{2. Extract and canonicalise}\\
+  Keep verbatim event and condition spans and resolve duplicate reports.};
+\node[example] at (5.9,-2.3) {Farmers demand a legal MSP guarantee. They begin their march on 13 February.};
+\node[stage] (s3) at (0,-4.6) {\textbf{3. Retrieve and annotate}\\
+  For each proposed cause, require a relation, direction and exact source quotation.};
+\node[example] at (5.9,-4.6) {Demand $\xrightarrow{\text{motivates}}$ march.\\
+  ``began the `Delhi Chalo' march to Delhi on February 13 to demand minimum support price for crops''};
+\node[stage] (s4) at (0,-6.9) {\textbf{4. Gate and expand}\\
+  Require human or blind second approval. Mix in decoys and trace up to three levels.};
+\node[example] at (5.9,-6.9) {Check that the article attributes the march to the MSP demand. Trace the march back to earlier talks.};
+\node[stage] (s5) at (0,-9.2) {\textbf{5. Merge and compile}\\
+  Respect cannot-links, adjudicate cycles, then publish a deterministic graph.};
+\node[example] at (5.9,-9.2) {Eight records describe one march. A call to organise the march remains distinct from the march itself.};
+\node[stage] (s6) at (0,-11.5) {\textbf{6. Ground a question and rank paths}\\
+  Return quotations, URLs and coverage. Flag ambiguity or missing names and years.};
+\node[example] at (5.9,-11.5) {``Why were farmers protesting at the border?''\\
+  Demand $\rightarrow$ march $\rightarrow$ police stop $\rightarrow$ protest; each step retains its own source.};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6}
+  \draw[flow] (\a.south) -- (\b.north);
+\end{tikzpicture}
+\caption{Pipeline (left) and a worked trace through the farmers' story (right). MSP denotes
+minimum support price. The quotation in stage 3 is stored on a published link; the final chain
+is discussed in Section~\ref{sec:results}.}
+\label{fig:pipeline}
+\end{figure}
 
 \begin{algorithm}[!htbp]
 \caption{Build: from GDELT records to a causal evidence graph}
@@ -318,8 +329,8 @@ An annotation pass accepts, corrects or adds events, and any value that does not
 its sentence is discarded automatically. Grievances and standing states are extracted as
 conditions, because most causes stated in protest reporting turned out to be conditions rather
 than events. Time expressions are resolved against the article's report date into a best date, a
-range and a confidence, and these dates enforce causal order: a candidate dated after its effect
-is never proposed.
+range and a confidence. Initial retrieval filters by date. We test the order again on the
+published endpoints because later merges and recovery can change the dates.
 
 \subsection{Cross-article canonicalisation}
 Reports of the same event in different articles are merged. Candidate pairs, ordered by embedding
@@ -471,15 +482,10 @@ repeats until no cycle remains.
 \end{algorithm}
 
 \subsection{Cost}
-Each of the $N$ targets keeps its $s_t$ same-article candidates and at most $k$ others, so
-annotation costs $\sum_t s_t + kN$ claims rather than the $O(N^2)$ of annotating every pair; the
-gate adds one annotation per accepted claim and one per decoy. The $s_t$ term is bounded by what a
-target's own articles report, not by the size of the corpus. Retrieval scores every target against
-every event by embedding similarity, which is a cheap vector comparison and is not counted.
-Human effort during construction does not grow with the corpus: a person is needed only to
-calibrate the gate once and to audit a sample.
+For $N$ targets with $s_t$ same-article candidates and at most $k$ others each,
+annotation requires at most $\sum_t s_t + kN$ claims. The gate adds one judgment
+per acceptance and decoy. Vector retrieval still compares all event pairs.
 
-%% ---------------------------------------------------------------------------------------------
 \section{Query algorithm}\label{sec:query}
 
 Algorithm~\ref{alg:query} answers questions from graph records alone, with no model at query time.
@@ -487,24 +493,19 @@ It grounds a question with BM25 \citep{bm25} over each node's description, actor
 incoming quotations, and groups nodes into \emph{stories}, the weakly connected components of $G$.
 When two stories match almost equally, it asks which is meant rather than guessing.
 
-Word overlap alone would answer a question about a place or a year the graph never mentions with
-whichever story shares its other words. A story is therefore eligible only if it contains every
-capitalised name, every known place name (in any case) and every figure in the question, and a
-year other than 2024 is refused outright. When no story qualifies, the answer names the missing
-terms and offers the closest story, marked as not matching. Every answer also lists the question
-words it matched, so that a question the rule cannot catch, such as one with its actors swapped,
-visibly answers something else.
+The original matcher requires all detected names, places and figures within
+one component and refuses years outside 2024. It reports missing terms and
+labels the nearest alternative. These rules can mistake instructions for names.
 
-Chains of up to three links ending at the grounded nodes are ranked by link strength $s_e$, an
-evidence weight $w_{q_e}$ (1.0 for explicit and 0.7 for implicit evidence), a bonus for each
-additional outlet $o_e$, and the chain's match to the question. Every sentence of an answer is
-filled from one edge record, so an answer cannot state a relation the graph does not hold, and it
-reports which ancestors were never searched. By default, unreviewed links that rest on implied
-evidence are withheld (Section~\ref{sec:audit}). Because the outlet bonus favours causes that many
-outlets report, the user can instead rank by evidence alone, which drops the bonus. Each chain
-also reports its coverage, the outlet count of its least reported link, and a chain with at most
-half the coverage of the best-covered chain shown is marked as less widely reported
-(Section~\ref{sec:framing}).
+The system ranks paths up to three links long by strength, explicitness,
+outlet count and question match. In Algorithm~\ref{alg:query}, $s_e$ is link
+strength, $w_{q_e}$ equals 1 for explicit and 0.7 for implied links, and
+$o_e$ counts outlets. Relevance is $0.5+0.5r$, where $r$ divides the highest
+node score on the path by the highest in the selected story. Evidence-only ranking omits the outlet bonus.
+Each sentence comes from a recorded link. The interface identifies unsearched
+ancestors, reports the least corroborated link's outlet count per path and
+flags paths with at most half the leading coverage. It hides unchecked implied
+links (Section~\ref{sec:audit}).
 
 \begin{algorithm}[!htbp]
 \caption{Query: why did $x$ happen?}
@@ -534,8 +535,8 @@ half the coverage of the best-covered chain shown is marked as less widely repor
 2{,}220{,}760 are located in India and 43{,}410 of those carry the CAMEO protest root code~14. The
 22{,}843 distinct article URLs cited by candidate Indian protest records were ordered by the MD5
 hash of a fixed seed string concatenated with the URL, which gives a reproducible pseudo-random
-order. The first 300 articles form the \emph{pilot}; the next 1{,}700 extend it to 2{,}000. The
-final graph is built over all 2{,}000.
+order. The first 300 articles form the \emph{pilot}. Of the next 1{,}700, screening flagged
+one as unsuitable. The frozen file contains 1{,}999 records, including 915 retained articles.
 
 \paragraph{Protocol.} In the pilot, a person reviewed every accepted link, which calibrates the
 gate. In the scale-up, no person took part in construction. Afterwards, 100 links were drawn at
@@ -558,18 +559,17 @@ dominates \citep{feinstein}.
 
 \paragraph{Implementation.} Embeddings come from the \texttt{all-mpnet-base-v2} sentence encoder
 \citep{sbert} at a fixed revision, run locally on a CPU. Event extraction uses the spaCy
-\texttt{en\_core\_web\_sm} parser \citep{spacy}. The pipeline is written in Python, stores articles
-in PostgreSQL and GDELT records in Parquet, and is covered by 369 automated tests. The compiler is
-deterministic: the same inputs give a byte-identical graph whose SHA-256 digest is its version.
+\texttt{en\_core\_web\_sm} parser \citep{spacy}. The Python pipeline uses PostgreSQL for articles and Parquet for event records.
+The SHA-256 digest of the deterministically compiled graph identifies its version.
 
 \paragraph{Use of language models.} The annotator $J$ was implemented with large language model
 agents based on Anthropic Claude models, each running as a separate sub-agent in Claude Code and
 given the written rubric as its brief. They performed article screening, review of extracted events
 and conditions, same-event, causal and second annotations, and cycle and merge decisions. The
-first and second annotations are two roles filled by independent instances, not two different
-models; the exact model version used by each sub-agent was not logged. For the pilot, an OpenAI
-Codex agent made the initial screening proposals, against which the Claude screening, made blind
-to them, was compared. No paid API was used, and no model runs at query time. All human verdicts
+original first and second passes used separate instances of the same family. Exact versions
+were not logged. The pilot comparisons and initial QA study used GPT-4.1 mini and Claude Haiku
+4.5 through OpenRouter at temperature zero. The paired follow-up used low reasoning effort.
+The original graph traversal requires no language model. All human verdicts
 used in construction and in the first audit were made by one author; the second grading was made
 by a person outside the project.
 
@@ -587,42 +587,15 @@ re-accepting 27 of 32 known positives. The answer to RQ1 is negative: the inform
 identify causes is in the article text, not in the event records.
 
 \subsection{RQ2: calibrating and applying the gate}
-The pilot graph had 207 links from 2{,}748 annotated candidates, with agreement between independent
-annotations of $\kappa=0.78$--$0.93$. The second annotation accepted 148 links and rejected 59. A
-person then reviewed all 207 and rejected 31, \textbf{all of them among the 59 the second annotation
-had rejected}; none of the 148 it accepted was rejected (Table~\ref{tab:calib}). The second
-annotation's acceptances are therefore strong evidence, while its rejections are close to a coin
-toss (31 of 59 correct). The pilot's second annotation passed 18 of 203 decoys (9\%). In the
-scale-up, 19 fresh annotator instances re-judged all 1{,}352 accepted links without a human verdict;
-the gate removed 143 of them and passed 44 of 1{,}352 decoys (3\%), so the second annotation was
-discriminating rather than permissive. It rejected 11\% of first-pass acceptances, against 28\% in
-the pilot, which is consistent either with more precise first annotations under the revised rubric
-or with a more lenient second pass on the hardest cases; no person has checked the 143 removed
-links, and on the pilot's evidence about half of them would have been correct.
-
-\begin{table}[!htbp]
-\caption{Calibrating the gate. Rows give the human verdict (pilot) or the claim type (scale-up);
-columns give the independent second annotation.}
-\label{tab:calib}
-\footnotesize
-\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrr@{}}
-\toprule
-& Second annotation accepts & Second annotation rejects \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Pilot: human verdict on 207 accepted links}} \\
-Human accepted & 148 & 28 \\
-Human rejected & 0 & 31 \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Scale-up: no human, decoys mixed 1:1}} \\
-Accepted links (1{,}352) & 1{,}209 (89\%) & 143 \\
-Earlier rejections used as decoys (1{,}352) & 44 (3\%) & 1{,}308 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+The pilot graph had 207 links from 2{,}748 annotated candidates. Agreement between
+independent annotations ranged from $\kappa=0.78$ to $0.93$. The second annotation
+rejected 59. Human review rejected 31 of these and accepted all 148 that passed.
+The gate passed 18 of 203 decoys (9\%). At scale, 19 new annotator instances removed
+143 of 1{,}352 first-pass acceptances (11\%) and passed 44 of 1{,}352 decoys (3\%).
+The scale-up has no comprehensive human review of removed links.
 
 \subsection{The graph built from 2{,}000 articles}
-Table~\ref{tab:funnel} traces the scale-up from GDELT-linked articles to the final graph, and
-Table~\ref{tab:levels} the causal linking at each depth, where agreement remained high
+Table~\ref{tab:funnel} gives the graph counts and main annotation passes, where agreement remained high
 ($\kappa=0.82$--$0.89$). Recall is the share of causes stated in an article that some candidate
 represented; correcting for causes already linked raises it as shown. \textsc{Recover} added most
 of what retrieval missed by creating stated causes as new nodes (of 177 stated causes annotated, 145 were accepted and 138 kept by the gate; the other
@@ -638,7 +611,7 @@ which further search converged, the last round accepting 3 of 113 candidates.
 \toprule
 Stage & Count \\
 \midrule
-Articles screened / retained & 2{,}000 / 915 \\
+Articles screened / frozen / retained & 2{,}000 / 1{,}999 / 915 \\
 Event mentions / distinct events & 7{,}083 / 6{,}152 \\
 Condition mentions / distinct conditions & 1{,}146 / 810 \\
 Same-event pairs annotated / identical & 8{,}913 / 1{,}970 \\
@@ -647,12 +620,7 @@ Protests / with at least one cause & 373 / 358 \\
 Links / nodes in the final graph & 1{,}416 / 1{,}188 \\
 \bottomrule
 \end{tabular*}
-\end{table}
-
-\begin{table}[!htbp]
-\caption{Causal linking by depth}
-\label{tab:levels}
-\footnotesize
+\par\medskip
 \begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrrc@{}}
 \toprule
 Depth & Annotated & Accepted & $\kappa$ & Recall of stated causes (raw $\rightarrow$ corrected) \\
@@ -676,44 +644,83 @@ examined during development. Because the gate is applied at
 compile time, 55 of the 1{,}416 published links (3.9\%), all at depth 2 or 3, have no path to any
 protest.
 
-The final graph has 1{,}416 links over 1{,}188 nodes, explains 358 of 373 protests, contains no
-cycles and rebuilds byte for byte. Of its links, 676 are \rel{motivates}, 325 \rel{triggers}, 235
-\rel{escalates}, 119 \rel{prompts\_response} and 61 \rel{mobilizes}; 1{,}067 rest on explicit
-wording and 349 on implied evidence; 798, 480 and 138 links lie at depths 1, 2 and 3. The graph has
-834 event and 354 condition nodes. Across the three depths, the number of same-article candidates
-per target had a median of 6 and a 95th percentile of at most 18, though one heavily reported event
-reached 57; same-article candidates made up 30--59\% of the claims, and about 14 claims were
-annotated per link retained.
+The final graph has 834 event and 354 condition nodes. There are 1{,}067 explicit links
+and 349 implied links, with 798, 480 and 138 links at depths 1, 2 and 3, respectively.
 
-\subsection{Component ablation}
-Table~\ref{tab:ablation} isolates the contribution of each component, using only measurements the
-study made. Metadata alone finds no supported cause. The first annotation alone is 85\% precise on
-the pilot; adding the blind gate removes every link the person rejected, at the cost of 28 correct
-links. A stricter re-annotation of implied links, tried as a further filter, could not separate the
-wrong ones.
+\paragraph{Structural sensitivity.} We held the 1{,}627 supporting claim IDs fixed.
+Counting distinct directed pairs on their original endpoints before the final merges
+gives 1{,}613 pairs and 1{,}959 directed two-step paths through three distinct nodes.
+The published graph has 1{,}416 pairs and 1{,}886 such paths. Removing links supported
+only by recovery rounds leaves 1{,}201 pairs and 1{,}468 paths. Separately, 26 event
+links have a recorded cause interval starting after the effect interval ends.
+Excluding these leaves 1{,}390 pairs and 1{,}568 paths. These counts measure structural
+sensitivity on retained claims. Rebuilding retrieval without time constraints would
+require new judgments on previously excluded candidates. The QA experiments retain
+the published snapshot and its date inconsistencies.
 
-%% ABLATION: rows limited to measured configurations; see paper/paper_facts.md
+\subsection{Matched pilot comparison}
+We joined the 93 blinded packets to the human review through claim IDs because 15 edge IDs
+changed between graph versions. The 238 review entries in tiers 1--3 resolve to 207 links
+after adjudication and consolidation of supporting claims. All methods evaluated the same pairs.
+The 176 human acceptances count as positives and the 31 rejections as negatives.
+The 203 decoys were earlier model rejections and carry no human label.
+
+The keyword rule accepts if any sentence describing either endpoint contains a cue such as
+\emph{because}, \emph{against} or \emph{following}. On the same sentences, the supervised baseline
+takes the maximum predicted probability of causal language, with a threshold of 0.5. We trained
+logistic regression on word unigram and bigram TF--IDF features from the 3{,}075 training
+sentences of CNC v2, subtask~1 \citep{cnc2022}. Both methods detect causal wording without
+resolving direction. The language models additionally saw the articles reporting the effect.
+One-shot GPT-4.1 mini received one synthetic wage-strike example and returned candidate numbers.
+For the two new second opinions we supplied the same rubric to each model and required a
+verbatim supporting span. We hid the first vote and the identities of decoys mixed into each batch.
+
 \begin{table}[!htbp]
-\caption{Component ablation. Each row is a configuration that was actually run; precision is
-against a human verdict.}
-\label{tab:ablation}
+\caption{Pilot decisions against human review. P, R and F1 are percentages conditional on
+first-pass acceptance. D counts passes among 203 additional decoys.}
+\label{tab:pilotcomparison}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}Xrr@{}}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrrr@{}}
 \toprule
-Configuration & Links & Correct \\
+Method & TP & FP & FN & P & R & F1 & D \\
 \midrule
-Metadata scorer over GDELT (candidates read for 23 targets) & 322 & 0 \\
-First annotation only, no gate (pilot, all reviewed) & 207 & 176 (85.0\%) \\
-First annotation + blind gate (pilot, all reviewed) & 148 & 148 (100\%) \\
-First annotation + blind gate (scale-up sample, first grader) & 99 & 89 (89.9\%) \\
-\quad same sample, second grader & 94 & 81 (86.2\%) \\
-\quad first grader, explicit evidence & 69 & 69 (100\%) \\
-\quad first grader, implied evidence & 30 & 20 (66.7\%) \\
-\quad + strict re-annotation of implied links: wrong links rejected & 10 & 8 rejected \\
-\quad + strict re-annotation of implied links: correct links kept & 20 & 6 kept \\
+Keyword cues & 146 & 29 & 30 & 83.4 & 83.0 & 83.2 & 163 \\
+CNC classifier & 170 & 31 & 6 & 84.6 & 96.6 & 90.2 & 199 \\
+One-shot GPT-4.1 mini & 126 & 9 & 50 & 93.3 & 71.6 & 81.0 & 29 \\
+Retain first pass & 176 & 31 & 0 & 85.0 & 100 & 91.9 & --- \\
+Original blind gate & 148 & 0 & 28 & 100 & 84.1 & 91.4 & 18 \\
+GPT-4.1 mini gate & 82 & 6 & 94 & 93.2 & 46.6 & 62.1 & 17 \\
+Claude Haiku 4.5 gate & 96 & 8 & 80 & 92.3 & 54.5 & 68.6 & 8 \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+Table~\ref{tab:pilotcomparison} shows why F1 alone can mislead here. Retaining every link
+scores 91.9\% because 85\% of the sample is positive. The original gate sacrifices 28 correct
+links to remove all 31 errors. CNC retains more positives but also every human rejection.
+The cross-family GPT gate loses 94 positives and the Haiku gate loses 80. Exact matching rejects
+one GPT and 31 Haiku quotations across the 410 decisions per model. The new runs hold the original Claude proposals
+fixed and change the second opinion. Differences from the historical gate also reflect the
+prompt and quotation check.
+
+\paragraph{Uncertainty and quotation checks.} We resampled the 93 packets with replacement
+2{,}000 times, keeping methods paired and taking the 2.5th and 97.5th percentiles.
+The original gate's conditional F1 interval is 87.5--94.7\%. Its difference from CNC
+is 1.2 percentage points (interval $-3.6$ to $6.2$). Conditional recall is 105/128
+on explicit positives and 43/48 on implicit positives. Counting votes even when the
+quotation fails exact matching changes GPT gate F1 from 62.1 to 62.6\% and Haiku
+from 68.6 to 78.2\%. The quotation check sacrifices recall to preserve traceability.
+
+\paragraph{Additional candidate audit with an automated reference.}
+We excluded previously reviewed claim IDs and required extension articles for the
+effect. We sampled 150 of 419 initial acceptances and 150 of 3{,}855 rejections.
+Gemini 3.8 Flash assessed the proposed direction from up to three sentences per
+endpoint without seeing the votes. It abstained on 13. Weighting decided cases by
+inverse sampling probability, F1 against these model judgments was 23.7\% for
+keywords, 22.4\% for CNC, 41.5\% for one-shot GPT-4.1 mini, 64.7\% for the first pass
+and 64.6\% for the gated method. Gate precision rose from 76.3\% to 78.2\% while
+recall fell from 56.1\% to 55.1\%. These figures quantify agreement with an AI
+on retrieved candidates. Human validation of this sample remains outstanding.
 
 \subsection{RQ3: accuracy of unreviewed links and error taxonomy}\label{sec:audit}
 Table~\ref{tab:spot} gives both gradings of the 100 random unreviewed
@@ -752,7 +759,7 @@ right is therefore itself a matter on which careful readers differ; what both gr
 the aggregate result, about nine links in ten correct, and the gap between explicit and implied
 evidence.
 
-\paragraph{Error taxonomy.} Table~\ref{tab:errors} lists the ten links judged incorrect. All ten
+\paragraph{Error taxonomy.} All ten links rejected by the first grader
 rest on implied evidence at strength 1, and nine lie at depth 2. By relation, five are
 \rel{escalates}, two \rel{motivates}, two \rel{prompts\_response} and one \rel{triggers}; the one
 link judged unsure is also an implied \rel{escalates}. The taxonomy rests on the first grader's rejections; the second
@@ -777,32 +784,42 @@ letter as the cause of the land dispute of which it is part.
 The dominant failure is therefore not fabrication, which the verbatim check prevents, but
 over-reading of implied evidence, chiefly within one campaign. A stricter re-annotation of the
 implied links, tried as a filter, rejected 8 of the 10 wrong links but kept only 6 of the 20
-correct ones, against a pre-set bar of 16, so it was not applied; the query service instead
-withholds unreviewed implied links by default.
+correct ones, against a pre-set bar of 16, so it was not applied; the default query view filters by recorded review status.
 
-\begin{table}[!htbp]
-\caption{The ten audited links the first grader judged incorrect, all resting on implied
-evidence, with the second grader's verdict. The last column is the reason later given by the strict
-re-annotation, not by a human grader, who recorded none.}
-\label{tab:errors}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}lcXll@{}}
-\toprule
-Relation & Depth & Cause $\rightarrow$ effect (dates in 2024 unless stated) & 2nd grader & Strict re-annotation \\
-\midrule
-\rel{escalates} & 2 & opposition protests in Parliament $\rightarrow$ INDIA bloc leaders protest (9 Dec, same day) & incorrect & correlated only \\
-\rel{escalates} & 2 & opposition parties protesting (28 Nov) $\rightarrow$ INDIA bloc MPs stage a protest (3 Dec) & correct & duplicate event \\
-\rel{escalates} & 2 & an arrest by the Enforcement Directorate (15 Mar) $\rightarrow$ a later arrest in the same case (7 Apr) & unsure & correlated only \\
-\rel{escalates} & 2 & a political march sets off (Sep 2023) $\rightarrow$ its second phase (Jan) & incorrect & insufficient evidence \\
-\rel{escalates} & 2 & state rejects doctors' demand for a live broadcast (11 Sep) $\rightarrow$ state denies permission (14 Sep) & correct & correlated only \\
-\rel{prompts\_response} & 2 & activist announces a march on Mumbai (25 Feb) $\rightarrow$ Chief Minister warns him (26 Feb) & correct & kept \\
-\rel{prompts\_response} & 2 & farmer leader refuses hospitalisation $\rightarrow$ Supreme Court directive (28 Dec) & correct & insufficient evidence \\
-\rel{motivates} & 2 & farmer leader begins a fast unto death (26 Nov) $\rightarrow$ Supreme Court directs logistical support (28 Dec) & correct & kept \\
-\rel{motivates} & 1 & condition: payment still called an honorarium $\rightarrow$ anganwadi workers march (3 Jan) & correct & insufficient evidence \\
-\rel{triggers} & 2 & letter allotting university land (30 Nov) $\rightarrow$ condition: alienation of the land (from 3 Jun) & correct & duplicate event \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Figure~\ref{fig:diagnostics} separates the calibration results from the independent audit
+and illustrates the path discussed below.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\definecolor{deep}{RGB}{23,80,86}
+\definecolor{clay}{RGB}{153,66,30}
+\node[anchor=west,font=\small\bfseries] at (0,0) {A\quad Pilot F1 and 95\% packet bootstrap intervals};
+\foreach \t in {70,75,80,85,90,95,100}{
+  \draw[black!16] ({3.3+(\t-70)*.22},-.4) -- ({3.3+(\t-70)*.22},-3.25);
+  \node at ({3.3+(\t-70)*.22},-3.5) {\t};}
+\foreach \name/\val/\low/\high/\yy in {Original gate/91.4/87.5/94.7/-.65,Retain all/91.9/88.5/94.8/-1.23,CNC/90.2/86.3/93.5/-1.81,Keywords/83.2/78.2/87.8/-2.39,One-shot GPT/81.0/75.6/86.5/-2.97}{
+  \node[anchor=west] at (0,\yy) {\name};
+  \draw[deep,line width=1pt,|-|] ({3.3+(\low-70)*.22},\yy)--({3.3+(\high-70)*.22},\yy);
+  \fill[deep] ({3.3+(\val-70)*.22},\yy) circle(2.6pt);
+  \node at (10.7,\yy) {\val};}
+\node[anchor=west,font=\small\bfseries] at (0,-4.3) {B\quad First grader's ten rejections};
+\foreach \name/\num/\yy in {Continuity read as escalation/5/-4.95,Unstated inference/3/-5.55,One-sided quotation/2/-6.15}{
+  \node[anchor=west] at (0,\yy) {\name};
+  \fill[clay!85] (5,\yy-.15) rectangle ({5+\num},\yy+.15);
+  \node at ({5.35+\num},\yy) {\num};}
+\node[anchor=west,font=\small\bfseries] at (0,-7.05) {C\quad Reported path in the farmers' campaign};
+\foreach \x/\txt in {1.15/MSP demand,4.05/Delhi Chalo,6.95/Police action,9.85/Protest}{
+  \node[draw=deep,fill=deep!6,minimum width=2.32cm,minimum height=.8cm] at (\x,-8.35) {\txt};}
+\foreach \x/\txt/\count in {2.6/motivates/7,5.5/prompts/5,8.4/triggers/7}{
+ \draw[->,thick,deep] (\x-.28,-8.35)--(\x+.28,-8.35);
+ \node at (\x,-7.69) {\txt};
+ \node at (\x,-9.03) {\count\ outlets};}
+\end{tikzpicture}
+\caption{Calibration on 207 pilot links (A), retrospective classification of audit errors (B)
+and a three-link graph answer with source counts (C). The two samples differ.}
+\label{fig:diagnostics}
+\end{figure}
 
 \subsection{Case studies}
 \paragraph{Case 1: a three-link chain returned by a query.} Asked ``why were farmers protesting at the Punjab--Haryana border
@@ -840,78 +857,251 @@ limits''). Because the gate requires only that the second annotation not reject 
 first annotation's quotation; requiring the stored quotation to mention both endpoints would have
 caught this error, and is a cheap check to add.
 
-\subsection{RQ4: querying and human effort}
-The case study above shows that the graph answers causal questions with traceable chains. The
-refusal rule was tested on adversarial questions: a question about a border between two places the
-graph never links, or about a year other than 2024, is refused with the missing terms named, and
-the closest story is offered instead. Questions whose words all occur in the graph but whose
-meaning does not (for example, with actor roles swapped, negated or in the future tense) are not
-caught by the rule; the list of matched words exposes them to the reader.
+\subsection{RQ4: recovery of documented causes}
+We wrote two questions for each of 17 pilot events selected for extensive external coverage.
+One names the event directly. The other changes the vocabulary or omits a name, as in
+\emph{What prompted the climate fast in Leh in March 2024?} Two research agents working without
+the graph had previously collected 103 causes from 67 outside sources. These references are
+incomplete and were not adjudicated by humans.
 
-In the pilot a person issued 207 link verdicts for 176 published links, 1.18 per link. In the
+We submitted each question without a node hint and took up to five ranked paths. GPT-4.1 mini
+answered the same question either closed-book or with retrieval-augmented generation (RAG).
+For RAG we ranked 200-word passages with 40-word overlap from the 915 retained articles by
+TF--IDF cosine similarity and supplied the top five. Both prompts requested up to five causes.
+
+Claude Haiku 4.5 received the question, target event, reference causes and three answers in
+randomised order without method names. A hit requires at least one matching cause attributed
+to that event. Empty answers score zero. As a sensitivity check, we also required GPT-4.1 mini
+to match the same cause. It also generated the two text baselines, so its votes may favour them.
+
+The initial graph returned paths for 17 questions, requested clarification for four and
+found no match for 13. Haiku credited the graph on 9 direct and 8 rephrased questions,
+closed-book GPT on 5 and 7, and RAG on 17 and 16. Requiring both judges to match a common
+cause gave 17, 10 and 33 hits out of 34, respectively.
+
+\paragraph{Paired follow-up.} We tested whether selecting the protest or supplying its paths
+changed the answers. GPT-5.6 Terra and GPT-5.4 each chose one protest or abstained from the
+20 highest TF--IDF matches over dates, labels, locations and source URL words.
+Assisted lookup returns the chosen node's top five paths verbatim. Each model also generated
+up to five cited claims using the original five passages alone or with those paths added
+(hybrid). The prompt was identical and the hybrid received more context when paths existed.
+
+Claude Sonnet 5.6 and Gemini 3.8 Flash independently scored shuffled answers without method
+names, including the original graph answers. We counted reference causes and explicit
+connections between them in the correct direction. Across both phrasings the 103 causes
+and 28 connections give 206 and 56 opportunities, respectively. Separately, Sonnet checked
+each generated claim against its cited passages or the quotations underlying its cited paths.
+These are exploratory automated grades on the same 17 events. Shared grievances can mask
+incorrect event selection, as when both models selected a university protest for a question about Assam. A citation can also support a claim absent from the reference list.
+
+\begin{table}[!htbp]
+\caption{Paired follow-up. Each pair gives Sonnet and Gemini counts, respectively. Hits count
+questions with a reference match. Support counts generated claims fully supported by their
+citations according to Sonnet. Lookup returns stored paths without generating claims.}
+\label{tab:qa}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+Method & Hits (34) & Causes (206) & Links (56) & Support \\
+\midrule
+Original graph & 15 / 16 & 43 / 32 & 3 / 1 & --- \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{GPT-5.6 Terra}} \\
+Assisted lookup & 29 / 27 & 65 / 59 & 6 / 5 & --- \\
+Article RAG & 33 / 33 & 75 / 72 & 1 / 6 & 67 / 82 \\
+Hybrid & 34 / 34 & 87 / 82 & 5 / 8 & 69 / 99 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{GPT-5.4}} \\
+Assisted lookup & 30 / 28 & 68 / 61 & 7 / 5 & --- \\
+Article RAG & 33 / 33 & 95 / 91 & 11 / 10 & 98 / 143 \\
+Hybrid & 34 / 34 & 98 / 90 & 13 / 11 & 79 / 154 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Assisted lookup returned paths for 30 questions per model,
+up from 17. Both judges credited more of those answers (Table~\ref{tab:qa}). The gain from adding paths to RAG
+was smaller. Both generators recovered a cause on one additional question, about the Haryana doctors' walkout
+on 25 July (HCMSA). Both had abstained with articles alone. Their hybrid answers identified
+unfulfilled government assurances, but Sonnet judged none of their nine claims fully
+supported by the cited excerpts.
+
+Both judges credited more directed connections in hybrid answers than in article-only
+answers for each model. Terra also recovered more causes under both judges. For GPT-5.4
+the judges disagreed on the direction of that change. Citation support fell from 82\%
+to 70\% for Terra and from 69\% to 51\% for GPT-5.4. These results favour using paths
+to locate antecedents while checking generated claims against fuller source passages.
+
+\paragraph{Filtering generated claims.} Claude Sonnet 5.6 and Kimi K3.1 Pro repeated
+the 34-question protocol. Gemini 3.8 Flash assessed each generated claim against
+its cited evidence. We retained claims it found fully supported, preserving
+their order. A separate judge, GPT-5.4 mini, checked every original claim against
+its citations without seeing the filter decision. We used those judgments to
+measure support before and after filtering. The same judge assessed reference
+coverage on the original and shortened answers. Model names were hidden and
+identical answers were graded once per question.
+
+\begin{table}[!htbp]
+\caption{Verification on 34 questions. Hits, causes and directed connections have
+denominators of 34, 206 and 56. Support gives claims fully supported according to
+GPT-5.4 mini divided by claims shown. Filtering uses Gemini.}
+\label{tab:filter}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+Method & Hits & Causes & Connections & Support \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Claude Sonnet 5.6}}\\
+Article RAG & 31 & 103 & 11 & 117/122\\
+Article RAG, filtered & 31 & 98 & 10 & 112/115\\
+Hybrid & 31 & 107 & 12 & 106/133\\
+Hybrid, filtered & 30 & 86 & 10 & 97/104\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Kimi K3.1 Pro}}\\
+Article RAG & 32 & 100 & 9 & 121/128\\
+Article RAG, filtered & 31 & 87 & 6 & 109/112\\
+Hybrid & 32 & 107 & 13 & 108/141\\
+Hybrid, filtered & 29 & 82 & 10 & 91/100\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Filtering raised the supported share of hybrid claims from 80\% to 93\% for Sonnet
+and from 77\% to 91\% for Kimi (Table~\ref{tab:filter}). It also removed 9 and 17
+claims the auditor considered supported. Article-only answers retained a higher
+supported share. Under the same auditor, model-assisted graph lookup alone yielded
+27 hits per generator, compared with 13 for the original graph interface.
+
+\paragraph{Expanded test with a fixed number of evidence items.}
+We extended the 34 prompts to 100 by adding 25 questions asking for an intermediate
+step between a named antecedent and protest, 15 asking which action followed a
+development, six requesting two distinct causes, ten deliberately ambiguous requests
+and ten questions moved to 2022. We constructed the new prompts from the existing
+reference lists and templates. The 80 event questions still cover just 17 events.
+
+Sonnet and Kimi each answered in shuffled batches of four, with a 55-word limit per
+answer. We compared five article passages against a hybrid that replaced up to two
+of them with paths from the top lexical event match. A second run used seven
+items, preserving at least the first five passages in both arms. Item lengths varied.
+GPT-5.4 mini and Gemini graded distinct answers in random order without method names.
+Credit required the requested fact or facts, clarification for ambiguous prompts,
+and refusal for years outside coverage. The score measures task fulfilment, not
+support for every claim.
+
+\begin{table}[!htbp]
+\caption{Passes per 100 prompts (GPT-5.4 mini / Gemini). Each column grades a
+separately shuffled panel. Panels C and D reuse the five-item answers from A.
+D adds revised graph lookup. Dashes indicate methods absent from a panel.}
+\label{tab:expanded}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+Method & A (five) & B (seven) & C & D \\
+\midrule
+Sonnet article RAG & 79 / 77 & 81 / 79 & 81 / 76 & 80 / 81\\
+Sonnet hybrid & 75 / 74 & 75 / 74 & 80 / 72 & 76 / 78\\
+Kimi article RAG & 81 / 80 & 83 / 80 & 83 / 78 & 82 / 82\\
+Kimi hybrid & 73 / 74 & 72 / 71 & 79 / 74 & 78 / 76\\
+Original graph & --- & --- & 26 / 29 & 34 / 29\\
+Revised graph & --- & --- & --- & 64 / 51\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Both judges favoured article retrieval at both limits (Table~\ref{tab:expanded}).
+For the 80 event prompts we averaged paired pass differences within each event,
+then weighted events equally and resampled the 17 events 2{,}000 times.
+Under GPT-5.4 mini the five-item hybrid trailed by 7.3 percentage points for
+Sonnet (95\% bootstrap interval for hybrid minus RAG $[-14.0,-1.5]$) and
+8.0 for Kimi $[-17.1,-1.2]$. At seven items the differences were
+$-5.7$ $[-12.3,0.2]$ and $-5.5$ $[-9.8,-1.2]$. With Gemini, three of
+four intervals included zero. These estimates reflect repeated questions
+about a small set of events.
+
+\paragraph{Graph alone.} Panel C added up to five verbatim paths or a fixed
+clarification or year refusal. Other empty responses scored zero. The original
+graph returned paths for 27 prompts. All 25 intermediate questions failed
+because the matcher required the template word \emph{Antecedent}, among other
+terms. Lowercasing \emph{Identify} and \emph{Antecedent} restored paths for eight questions. Panel C's judges credited the identical year refusal on
+four and ten occasions respectively. We therefore compare methods within panels.
+
+\paragraph{Revised grounding.} We used these 100 prompts for development.
+The original interface received traversal direction from the question category.
+The revision selects direction from the text. It doubles the BM25 score for
+a matching month and rewards actor and location overlap. We combine this score
+with positive cosine similarity from \texttt{all-MiniLM-L6-v2} after dividing
+each by its maximum (weights 0.65 and 0.35). We then mix the result with
+\texttt{ms-marco-MiniLM-L6-v2} scores (0.70 and 0.30). Both models run locally
+on the CPU. The artifact specifies all thresholds and checkpoint revisions.
+
+Of 65 cause-oriented questions, 61 had a unique reference protest ID in the
+graph. The original matcher ranked it first eight times. Restricting BM25 to
+protests raised this to 41. Adding month, actor and place weights yielded 47,
+mixing in MiniLM cosine similarity gave 48, and a MiniLM cross-encoder reranking
+the top five gave 51 before abstention. The last step retained 60 top-five
+matches, one fewer than metadata scoring alone.
+
+The revised system asks for clarification on close or underspecified matches.
+It follows outgoing links for consequences, requires distinct sources for two
+causes and matches a named antecedent to the start of a multi-link path.
+It returned paths for 61 prompts. In panel D, event-balanced gains over the
+original graph were 35.0 percentage points (95\% interval 20.9--49.3) and 24.1 (11.5--37.8)
+under the two judges. These exploratory intervals exclude controls and do not
+account for tuning. Both judges credited all 20 controls. On the 80 event
+prompts, passes rose from 17 to 44 and from 12 to 31. Only five and two
+intermediate answers passed.
+
+\paragraph{Access to known links.} An AI assistant drafted 12 additional questions from
+links accepted by both human graders in separate components outside the 16
+mapped events. Each reference paired a source label with its quotation.
+Human judgments covered only the links. Both automated judges credited 5 original graph answers, 12
+revised answers and 11 each for Kimi RAG and hybrid. The revised system
+returned 11 exact audited edges. Restricted BM25 alone ranked all 12 events
+first. Graph-derived references favour graph lookup and limit generalisation.
+
+\paragraph{Human effort.} In the pilot a person issued 207 link verdicts for 176 published links, 1.18 per link. In the
 scale-up no new human verdicts were made during construction (the pilot's verdicts stayed in $H$);
 20{,}129 causal claims, 8{,}913 same-event pairs and 16{,}604 node pairs were annotated
 automatically, and a person audited 100 links, 0.07 per published link. Human
-verdicts per published link thus fell about seventeen-fold. Before any person looked, the safeguards
-caught errors at every stage: the blind gate removed 143 links in the main pass and 32 in the
-recovery rounds, cycle adjudication dropped 11, the cannot-link constraint blocked 5 merges,
-re-annotation reversed 4 merges, and the date cap corrected 54 dates of undated stated causes.
+verdicts per published link thus fell about seventeen-fold. The pilot review
+and the first 100-link audit each took about two hours. Construction of the extended graph
+took about three calendar days. The original run did not log token use or per-stage timings.
 
-\paragraph{Cost and duration.} Token usage, model calls and compute time were not logged, so we
-report the measures that were recorded. Annotation ran as batches of claims handed to sub-agents, about 14 annotated claims per
-retained link. No
-paid API was used, and embeddings ran on a CPU. From screening of the 1{,}700 new articles to the
-compiled graph took about three days of calendar time (11--14 November 2026). Human time was
-about two hours for the pilot review of 207 links and about two hours for the 100-link audit, in
-which the links were first read in a read-only document and the verdicts entered afterwards.
-Measuring tokens and wall-clock time per stage is left to future runs.
-
-%% ---------------------------------------------------------------------------------------------
 \section{Discussion and threats to validity}\label{sec:discussion}
 
-The algorithm needs only GDELT-linked news text, a written rubric and an annotator, and nothing in
-it is specific to protests. The evidence type recorded with every link proved the best predictor
-of error, and exposing it costs nothing. Because causal claims about protests are politically
-sensitive, the graph never states a link without its quotation and source, and declined candidates
-are kept on record.
+Each link preserves a source quotation so readers can check the attribution. The audit
+shows why this matters most for implied links, where graders often disagreed.
 
 \subsection{Internal validity}
-The first and second annotations were made by models of the same family. Their errors may be
-correlated, and the gate would not catch an error both make; the pilot shows that the second
-annotation never accepted a link the person rejected, but the pilot is small (207 links). Decoys
-are earlier rejections, which may be easier to reject than the hardest wrong acceptances, so the
-3\% decoy pass rate is a lower bound on permissiveness rather than an error rate. A later pass in
-which one author accepted all 285 implied links in under three minutes is recorded as cursory and
-excluded from every figure above.
+Shared model errors can survive blinding. The cross-family test changes only the pilot gate,
+and original model versions are unknown. Decoys may be easier than erroneous acceptances.
+A cursory review marked 285 implied links accepted in under three minutes. We excluded these
+votes from all accuracy estimates. The published query view honours those flags, however,
+and hides only one of 1{,}416 links. The QA results therefore include paths that can rely on
+lightly reviewed evidence.
 
 \subsection{Construct validity}
-The audit measures whether the quoted text supports the link as stated, not whether the cause is
-true in the world. A correct link means that the source attributes the protest to the cause; the
-graph is a structured record of reported causation, and its answers should be read that way.
-The $\kappa$ values of Section~\ref{sec:results} compare two instances of the annotator;
-agreement between the two human graders is reported in Section~\ref{sec:audit}.
+The audit tests whether the quoted text supports the reported attribution. Establishing
+causation in the world would require independent evidence. We distinguish agreement between
+model instances from the human agreement reported in Section~\ref{sec:audit}.
 
 \subsection{Framing and source bias}\label{sec:framing}
-Coverage of a contested event is rarely balanced: most outlets may attribute a protest to one cause
-while a few attribute it to another. The graph does not adjudicate between them. Each stated cause
-is kept on its own quotation, and a link that one outlet reports is never removed because others
-report something else. Because only the best chain per root cause is returned, competing
-explanations appear side by side, each with its quotation, source and outlet count. The default
-ranking is not neutral, however: the outlet bonus places widely reported causes first. Ranking by
-evidence alone changes what a reader sees first. For the farmers' question of
+The graph keeps competing explanations with their quotations and outlet counts.
+Returning the best chain for each root cause preserves alternative accounts but favours
+widely reported explanations under the default ranking. For the farmers' question of
 Section~\ref{sec:results}, the default ranking leads with the demand for a legal MSP guarantee,
 reported by five outlets, whereas ranking by evidence leads with chains reported by single outlets
 in which the protest is a response to police force against the marchers (``in protest against the
-way Haryana government fired bullets and tear gas shells at farmers''). Three forms of bias remain
-unaddressed. A denial (``officials said the protest was not about X'') is not recorded: no
-rejection code means \emph{contradicted}, so a disputed cause is indistinguishable from an
-undisputed one. Who makes each claim (protesters, officials, police or the outlet in its own voice)
-is visible in many quotations but is not stored as a field, so the graph cannot contrast one
-side's account with the other's. Finally, outlet counts measure media attention within an
-English-language, GDELT-indexed corpus, not the truth of a claim, and viewpoints that this corpus
-never carries cannot appear at all.
+way Haryana government fired bullets and tear gas shells at farmers''). The graph lacks
+fields for denials and speakers, which limits comparison of conflicting accounts. Outlet
+counts reflect attention in the indexed English-language press. Views absent from these
+sources cannot appear in answers.
 
 \subsection{Conclusion validity}
+The pilot compares filters on the same calibration set. Rejected candidates lack exhaustive
+human labels, so recall for end-to-end extraction remains unknown. The scale-up audit likewise
+samples only retained links.
+
 Precision rests on two gradings of one sample of 100 links; the depth-3 intervals are wide (8
 links), and about 900 explicit links remain unreviewed. The graders' agreement on individual links
 was low, so per-link verdicts, and the error taxonomy built on them, are less certain than the
@@ -924,26 +1114,24 @@ causes documented by independent sources had no node, mostly because the corpus 
 them. Screening and extraction labels were not reviewed by a person.
 
 \subsection{Limitations and future work}
-Some duplicate events remain, ongoing campaigns stay split by date, and expansion stops at three
-levels. The query rule catches missing names, places and years but not swapped roles, negation or
-tense. A campaign layer with a part-of relation would address the dominant error class directly, by
-letting reports of one campaign be linked as parts of it rather than as escalations of each other;
-review targeted at implied links, adjudication between human graders, and multilingual regional news are
-natural next steps. Recording the speaker of each quotation and a \emph{disputed} flag for causes
-that another source denies would let answers present each side's account separately; both require
-a further annotation pass over the claims.
+Duplicate events and split campaigns distort chains. A campaign layer could
+separate repeated reporting from escalation. Neither matcher reliably resolves
+negation or swapped roles. Independent questions, multilingual sources and
+explicit speaker and dispute annotations would help assess conflicting accounts.
 
-%% ---------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}
 
 GDELT records what happened; the articles behind it often say why. For RQ1, metadata alone
-cannot separate causes from shuffled pairs. For RQ2, an independent second annotation calibrated
-with decoys replaced per-link human review: in the pilot it never accepted a link a person
-rejected, and at scale it passed 3\% of decoys. For RQ3, two independent graders found 86--90\% of
+cannot separate causes from shuffled pairs in the tested configuration. For RQ2, a blind second
+annotation raised pilot precision from 85.0\% to 100\% while retaining 84.1\% of human-accepted
+pilot links; at scale it passed 3\% of decoys. This supports a measured precision--retention
+trade-off, not a general replacement for human review. For RQ3, two independent graders found 86--90\% of
 unreviewed links correct, 94--100\% of those with explicit causal wording and two-thirds of those
-resting on implied evidence, though they seldom agreed on which links were wrong. For RQ4, the graph answers causal questions with quoted, sourced
-chains, refuses questions it cannot ground, and was built with about seventeen times fewer human
-verdicts per link.
+resting on implied evidence, though they seldom agreed on which links were wrong. For RQ4,
+adding paths improved recovery of directed connections on the smaller prompt set.
+The citation filter reduced unsupported claims but also removed useful information.
+Better event selection and routing improved graph lookup on development prompts. Article retrieval still led. The graph's
+clearest use here is to expose possible antecedents and their sources for inspection.
 
 \backmatter
 
@@ -955,17 +1143,21 @@ Withheld for review.
 \begin{itemize}
 \item \textbf{Funding.} The authors did not receive support from any organisation for the submitted work.
 \item \textbf{Competing interests.} The authors have no competing interests to declare that are relevant to the content of this article.
-\item \textbf{Ethics approval.} Not applicable. The study uses published news articles and the
-public GDELT event database; no human participants were involved apart from the authors' own
-annotations.
-\item \textbf{Data availability.} The compiled graph, rubrics, annotation records and measurement
-reports are available in the anonymised repository \url{https://anonymous.4open.science/r/causal-kg-gdelt/}.
-\item \textbf{Code availability.} The pipeline, compiler, query service and tests are available in
-the anonymised repository \url{https://anonymous.4open.science/r/causal-kg-gdelt/}.
+\item \textbf{Ethics statement.} The study uses published news articles and the public GDELT
+event database. Human evaluation comprised annotations by one author and an independent
+grading by a person outside the project. The review artifact does not release identifying
+information about the graders.
+\item \textbf{Data availability.} The review artifact provides the graph, anonymised decisions,
+questions, answers and automated matches for recomputing the comparisons. Full articles and
+original annotation packets are excluded, limiting independent reconstruction.
+\item \textbf{Code availability.} The review artifact contains the construction and query code,
+rubrics, tests and a README with execution instructions and reproduction limits. It omits Git
+history, author contact information and the identifying deployment links.
 \item \textbf{Use of generative AI.} Large language model agents are part of the method and are
 described in Section~\ref{sec:setup}. Separately, an AI assistant based on Claude helped write the
-pipeline code and edit this manuscript under the authors' supervision. The authors verified every
-reported figure and take responsibility for the content.
+pipeline code and edit this manuscript under the authors' supervision. An OpenAI Codex assistant
+also assisted with the journal revision. The authors are responsible for verifying the reported
+results and for the content of the manuscript.
 \end{itemize}
 
 \bibliography{refs}
