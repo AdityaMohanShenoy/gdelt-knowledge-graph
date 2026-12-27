@@ -5,8 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from causal_candidates import condition_node, in_window, proposed  # noqa: E402
 from conditions import apply_extraction, canonical_condition, holds_at  # noqa: E402
+from causal.causal_candidates import condition_node, in_window, proposed  # noqa: E402
 
 TEXT = (
     "Residents protested over the water crisis in Delhi since May 2024. "

@@ -1,10 +1,10 @@
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from causal_candidates import claim, in_window, proposed, queue, signals  # noqa: E402
+from causal.causal_candidates import claim, in_window, proposed, queue, signals  # noqa: E402
 
 
 def event(eid, best, start=None, end=None, sources=("a1",), actors=(), locations=(), sentences=()):

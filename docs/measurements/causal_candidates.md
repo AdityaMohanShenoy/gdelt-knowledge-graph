@@ -10,7 +10,7 @@
 
 ## Method
 
-`pipeline/22_retrieve_causes.py`, with the logic in `pipeline/causal_candidates.py`.
+`pipeline/22_retrieve_causes.py`, with the logic in `pipeline/causal/causal_candidates.py`.
 It deliberately does not use the GDELT-group scorer: GATE 11 found it retrieves
 no textually supported cause.
 
