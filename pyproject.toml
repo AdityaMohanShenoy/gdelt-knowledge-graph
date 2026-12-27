@@ -2,7 +2,7 @@
 name = "decoding-domino-effect"
 version = "0.1.0"
 description = "Evidence-backed causal reasoning over a temporal knowledge graph of Indian protests and civil unrest."
-readme = "PROJECT_CONTEXT.md"
+readme = "README.md"
 requires-python = ">=3.11,<3.15"
 # Runtime only, matching requirements.txt. Vercel's Python builder resolves
 # from pyproject/uv.lock in preference to requirements.txt, so anything listed
