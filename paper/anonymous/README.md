@@ -220,9 +220,7 @@ path texts verbatim, without an LLM or an answer length limit. For clarification
 and years outside coverage we use the demo's fixed messages, omitting suggested
 stories. Other misses and empty matches receive zero. The graph matched 28
 prompts, including one with no downstream path. The 27 nonempty results
-include three ambiguous prompts. Each intermediate question contains the
-capitalised template label “Antecedent”, which the name filter required and
-failed to find. Lowercasing “Identify” and “Antecedent” produced paths for
+include three ambiguous prompts. Three intermediate questions mentioned a year outside 2024 in the antecedent and failed the year check first. The other 22 failed name matching, including the capitalised template label “Antecedent”. Lowercasing “Identify” and “Antecedent” produced paths for
 eight of these 25 prompts in a separate diagnostic. We did not grade those
 paths or change the benchmark prompts.
 This extra grading pass leaves the original private review queue unchanged.

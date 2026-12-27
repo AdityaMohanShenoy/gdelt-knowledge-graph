@@ -236,6 +236,15 @@ def test_independent_audit_and_question_panel():
         ev.shuffle_answers([replay])
         assert row["slots"] == replay["slots"]
     assert sum(q["responses"]["graph"]["paths"] > 0 for q in panel) == 27
+    intermediate = [row for row in panel if row["kind"] == "intermediate"]
+    assert len(intermediate) == 25
+    assert (
+        sum(
+            bool(ev.ground(graph, row["question"]).get("outside_2024"))
+            for row in intermediate
+        )
+        == 3
+    )
     assert ev.lowercase_probe(panel) == 8
     for small, large in zip(cases, data["seven"], strict=True):
         assert small["question"] == large["question"]

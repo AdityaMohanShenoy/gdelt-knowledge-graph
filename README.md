@@ -14,9 +14,9 @@ The anonymous [PDF](paper/main.pdf), [LaTeX source](paper/main.tex) and
 [bibliography](paper/refs.bib) target the Journal of Intelligent Information
 Systems. The guide's 15,000-word budget comes from KAIS. The current
 [JIIS instructions](https://link.springer.com/journal/10844/submission-guidelines)
-could not be retrieved. TeXcount gives 8,557 manuscript units including math
+could not be retrieved. TeXcount gives 8,563 manuscript units including math
 and 1,835 bibliography words. Adding 500 for each of seven tables and two
-figures gives **14,892**. The five pseudocode blocks have no separate surcharge.
+figures gives **14,898**. The five pseudocode blocks have no separate surcharge.
 
 The [review archive](paper/anonymous-review.zip) contains code, the published
 graph, tests and anonymised row-level results. Its [README](paper/anonymous/README.md)
