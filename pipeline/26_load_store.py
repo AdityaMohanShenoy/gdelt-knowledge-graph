@@ -19,7 +19,7 @@ import asyncpg
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from graph_store import gather, load  # noqa: E402
+from graph.graph_store import gather, load  # noqa: E402
 
 from store.db import DEFAULT_DATABASE_URL, describe, init  # noqa: E402
 
