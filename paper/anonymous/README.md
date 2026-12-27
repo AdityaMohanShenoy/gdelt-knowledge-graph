@@ -364,3 +364,5 @@ weights are excluded.
 ## Evaluation code
 
 The command remains `python -m paper.evaluation`. In `evaluation/`, `inputs.py` reads the private source records, `provider.py` owns requests and the response cache, `grounding.py` ranks graph nodes, `retrieval.py` selects evidence, and `grading.py` scores blinded panels.
+
+The pilot comparisons live in `baselines.py`. The paired study uses `questions.py` and `paired.py`. `statistics.py` computes summaries and `review.py` handles private review.
