@@ -68,12 +68,7 @@ def test_cached_request_avoids_respending(tmp_path, monkeypatch):
 
 
 def test_replay_graph_and_audit():
-    path = Path("paper/results.json")
-    if path.exists():
-        data = json.loads(path.read_text())
-    else:
-        with zipfile.ZipFile("paper/anonymous-review.zip") as archive:
-            data = json.loads(archive.read("paper/results.json"))
+    data = json.loads(Path("paper/results.json").read_text())
     assert len(data["links"]) == 410
     assert sum(r["human"] is None for r in data["links"]) == 203
     assert ev.metrics(data["links"], "original") == [148, 0, 28, 100, 84.1, 91.4]
@@ -131,12 +126,7 @@ def test_support_counts_missing_and_invalid_citations(monkeypatch):
 
 
 def test_replay_paired_study():
-    path = Path("paper/results.json")
-    if path.exists():
-        data = json.loads(path.read_text())
-    else:
-        with zipfile.ZipFile("paper/anonymous-review.zip") as archive:
-            data = json.loads(archive.read("paper/results.json"))
+    data = json.loads(Path("paper/results.json").read_text())
     graph = ev.Graph.load(Path("out/causal_graph.json"), implied=False)
     assert len(data["paired"]) == 34
     assert sum(len(g["links"]) for g in data["paired"]) == 56
@@ -218,12 +208,7 @@ def test_blank_graph_matches_and_duplicate_answers(monkeypatch):
 
 
 def test_independent_audit_and_question_panel():
-    path = Path("paper/results.json")
-    if path.exists():
-        data = json.loads(path.read_text())
-    else:
-        with zipfile.ZipFile("paper/anonymous-review.zip") as archive:
-            data = json.loads(archive.read("paper/results.json"))
+    data = json.loads(Path("paper/results.json").read_text())
     assert len({r["id"] for r in data["sample"]}) == 300
     assert sum(r["first"] for r in data["sample"]) == 150
     assert sum(r["ai"] is None for r in data["sample"]) == 13
@@ -287,12 +272,7 @@ def test_question_routes_and_constraints():
 
 
 def test_grounded_questions_replay():
-    path = Path("paper/results.json")
-    if path.exists():
-        data = json.loads(path.read_text())
-    else:
-        with zipfile.ZipFile("paper/anonymous-review.zip") as archive:
-            data = json.loads(archive.read("paper/results.json"))
+    data = json.loads(Path("paper/results.json").read_text())
     graph = ev.Graph.load(Path("out/causal_graph.json"), implied=False)
     rows = data["grounding"]
     assert len(rows) == len(set(c["question"] for c in rows)) == 112
@@ -384,3 +364,71 @@ def test_reranking_respects_the_candidate_pool_and_limit():
         ranks, scores, _ = matcher.rank("unseen-term-xyzw", "unseen-term-xyzw", mode)
         assert set(scores) <= set(nodes)
         assert ranks["reranked"][0] == ranks["semantic"][-1]
+
+
+def live_args(tmp_path, monkeypatch, *options):
+    archive = tmp_path / "inputs.zip"
+    with zipfile.ZipFile(archive, "w"):
+        pass
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "evaluation",
+            "--live",
+            "--archive",
+            str(archive),
+            "--cnc",
+            str(tmp_path / "cnc.csv"),
+            "--cache",
+            str(tmp_path / "cache"),
+            *options,
+        ],
+    )
+    monkeypatch.setattr(ev, "api", lambda *a: pytest.fail("Unexpected provider call"))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+
+
+@pytest.mark.parametrize("option", ["missing", "published", "existing"])
+def test_live_requires_fresh_results_path(tmp_path, monkeypatch, option):
+    monkeypatch.chdir(tmp_path)
+    path = Path("paper/results.json") if option == "published" else Path("rerun.results")
+    if option == "existing":
+        path.write_text("saved")
+    live_args(tmp_path, monkeypatch, *([] if option == "missing" else ["--results", str(path)]))
+    with pytest.raises(SystemExit) as err:
+        ev.main()
+    assert err.value.code == 2
+    if option == "existing":
+        assert path.read_text() == "saved"
+
+
+def test_preflight_precedes_spending(tmp_path, monkeypatch):
+    output = tmp_path / "new.results"
+    live_args(tmp_path, monkeypatch, "--results", str(output))
+    (tmp_path / "cnc.csv").write_text("incorrect corpus")
+    with pytest.raises(ValueError, match="Expected CNC"):
+        ev.main()
+    monkeypatch.setattr(ev, "train", lambda path: object())
+    with pytest.raises(ValueError, match="Missing evaluation inputs"):
+        ev.main()
+    assert not output.exists()
+
+
+def test_review_failure_allows_retry(tmp_path, monkeypatch):
+    archive = tmp_path / "inputs.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("final/documented-causes.json", "[]")
+    path = tmp_path / "new.html"
+    monkeypatch.setattr(
+        "sys.argv", ["evaluation", "--review", str(path), "--archive", str(archive)]
+    )
+    monkeypatch.setattr(ev, "sample_review", lambda z: ([], [], {}))
+    with pytest.raises(ValueError, match="Wrong source data"):
+        ev.main()
+    assert not path.exists()
+    sample = json.loads(Path("paper/results.json").read_text())["sample"]
+    monkeypatch.setattr(ev, "sample_review", lambda z: ([], sample, {}))
+    ev.main()
+    assert "REVIEW_DATA_HERE" not in path.read_text()
+    with pytest.raises(FileExistsError):
+        ev.main()

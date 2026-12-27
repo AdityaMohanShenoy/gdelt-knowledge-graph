@@ -696,9 +696,8 @@ def sample_review(z):
     return private, public, sources
 
 
-def compare_review(z, key, cache, cnc):
+def compare_review(z, key, cache, model):
     private, public, _ = sample_review(z)
-    model = train(cnc)
     prompt = """Judge each proposed cause of an event using only the supplied excerpts.
 Accept if text states or clearly implies the proposed causal direction, including a grievance,
 organising call, escalation or response. Reject wrong events, mere chronology, duplicates and
@@ -1195,9 +1194,8 @@ def paired_generation(cases, contexts, key, cache, model, workers):
     return results
 
 
-def grounding_study(z, key, cache):
-    graph = Graph.load(Path("out/causal_graph.json"), implied=False)
-    matcher = EventMatcher.local(graph)
+def grounding_study(z, key, cache, matcher):
+    graph = matcher.graph
     cases = questions(z) + fresh_questions(z, graph)
     for case in cases:
         case["improved"] = matcher.answer(case["question"])
@@ -1357,12 +1355,9 @@ def review_page(z, data):
     payload = json.dumps(
         {"version": review_version(data), "links": private, "sources": sources, "qa": qa}
     ).replace("<", "\\u003c")
-    template = Path("paper/review.html")
-    if template.exists():
-        html = template.read_text()
-    else:
-        with zipfile.ZipFile("paper/anonymous-review.zip") as package:
-            html = read(package, "paper/review.html")
+    html = Path("paper/review.html").read_text(encoding="utf-8")
+    if html.count("REVIEW_DATA_HERE") != 1:
+        raise ValueError("Expected a blank review template")
     return html.replace("REVIEW_DATA_HERE", payload)
 
 
@@ -1589,12 +1584,12 @@ def paired_interval(cases, judge, method, baseline):
 
 
 def train(path):
+    if digest(path.read_bytes()) != CNC_SHA:
+        raise ValueError("Expected CNC V2 train_subtask1.csv")
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
 
-    if digest(path.read_bytes()) != CNC_SHA:
-        raise ValueError("Expected CNC V2 train_subtask1.csv")
     with path.open(encoding="utf-8-sig", newline="") as source:
         records = list(csv.DictReader(source))
     classifier = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression())
@@ -1655,8 +1650,7 @@ def audit(z):
     ]
 
 
-def baselines(z, cnc):
-    model = train(cnc)
+def baselines(z, model):
     records = pilot(z)
     for packet in rows(z, "final/blind-pass.packets.jsonl"):
         for candidate in packet["candidates"]:
@@ -1779,8 +1773,8 @@ def summarize(data):
         )
 
 
-def export(z, cnc, cache, output):
-    records = baselines(z, cnc)
+def export(z, model, cache, output):
+    records = baselines(z, model)
     for name in ("one", "gpt", "haiku"):
         responses = json.loads((cache / (name + ".votes")).read_text())
         if responses.keys() != records.keys():
@@ -1813,23 +1807,81 @@ def export(z, cnc, cache, output):
         "calls": calls,
         "qa": json.loads((cache / "questions.results").read_text()),
     }
-    output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    write_new(output, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     summarize(data)
+
+
+PUBLISHED_RESULTS = Path("paper/results.json")
+
+
+def write_new(path, content):
+    with path.open("x", encoding="utf-8") as out:
+        out.write(content)
+
+
+def preflight(z, cnc):
+    model = train(cnc)
+    required = {
+        "final/documented-chain-packets.1.json",
+        "final/documented-chain-packets.2.json",
+        "final/documented-causes.json",
+        "final/blind-pass.packets.jsonl",
+        "final/blind-pass.key.json",
+        "final/blind-pass.judgements.jsonl",
+        "focal_events/protest-2000.weak.v1.annotations.jsonl",
+        "graph/causal-graph.7cf84d52e097a387.json",
+        "graph/human-edge-review.v4.jsonl",
+        "graph/human-edge-review.v5.jsonl",
+        "graph/second-grader-key.json",
+        "graph/second-grader-verdicts.csv",
+        *[
+            f"events/protest-2000.{name}.jsonl"
+            for name in (
+                "canonical",
+                "canonical-conditions",
+                "claims.l1.new",
+                "edges.l1",
+                "edges.blind",
+                "L1.edges",
+                "L2.edges",
+                "L3.edges",
+            )
+        ],
+        *[
+            f"events/protest-2000.edges.{tag}.jsonl"
+            for tag in (
+                "r2",
+                "r3",
+                "r4",
+                "r5",
+                "stated",
+                "stated2",
+            )
+        ],
+    }
+    missing = required.difference(z.namelist())
+    if missing:
+        raise ValueError(f"Missing evaluation inputs: {sorted(missing)}")
+    if corrupt := z.testzip():
+        raise ValueError(f"Corrupt evaluation input: {corrupt}")
+    graph = Graph.load(Path("out/causal_graph.json"), implied=False)
+    return model, EventMatcher.local(graph)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--results", type=Path, default=Path("paper/results.json"))
+    parser.add_argument("--results", type=Path)
+    mode = parser.add_mutually_exclusive_group()
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--cnc", type=Path)
     parser.add_argument("--cache", type=Path)
-    parser.add_argument("--live", action="store_true")
-    parser.add_argument("--review", type=Path)
-    parser.add_argument("--signed", type=Path)
-    parser.add_argument("--ground", metavar="QUESTION")
+    mode.add_argument("--live", action="store_true")
+    mode.add_argument("--review", type=Path)
+    mode.add_argument("--signed", type=Path)
+    mode.add_argument("--ground", metavar="QUESTION")
     args = parser.parse_args()
     if args.ground is not None:
-        if args.live or args.review or args.signed or not args.ground.strip():
+        if not args.ground.strip():
             parser.error("Use --ground with a nonempty question on its own")
         graph = Graph.load(Path("out/causal_graph.json"), implied=False)
         answer = EventMatcher.local(graph).answer(args.ground)
@@ -1841,42 +1893,42 @@ def main():
         print(json.dumps(answer, indent=2, ensure_ascii=False))
         return
     if not args.live:
-        if args.results == Path("paper/results.json") and not args.results.exists():
-            with zipfile.ZipFile("paper/anonymous-review.zip") as z:
-                data = json.loads(read(z, str(args.results)))
-        else:
-            data = json.loads(args.results.read_text())
+        data = json.loads((args.results or PUBLISHED_RESULTS).read_text(encoding="utf-8"))
         if args.review:
             if not args.archive:
                 parser.error("Private review requires --archive")
             with zipfile.ZipFile(args.archive) as z:
-                with args.review.open("x", encoding="utf-8") as out:
-                    out.write(review_page(z, data))
+                write_new(args.review, review_page(z, data))
         elif args.signed:
             signed_summary(data, json.loads(args.signed.read_text()))
         else:
             summarize(data)
         return
-    if not all([args.archive, args.cnc, args.cache]):
-        parser.error("Live runs need --archive, --cnc and --cache")
-    key = os.environ["OPENROUTER_API_KEY"]
-    print("Starting balance", balance(key))
+    if not all([args.archive, args.cnc, args.cache, args.results]):
+        parser.error("Live runs need --archive, --cnc, --cache and a new --results file")
+    if args.results.resolve() == PUBLISHED_RESULTS.resolve() or args.results.exists():
+        parser.error("Use a new --results path separate from the published results")
     args.cache.mkdir(parents=True, exist_ok=True)
+    if not args.results.parent.is_dir() or args.results.resolve() == args.cache.resolve():
+        parser.error("Choose a file in an existing output directory")
     with zipfile.ZipFile(args.archive) as z:
+        model, matcher = preflight(z, args.cnc)
+        key = os.environ["OPENROUTER_API_KEY"]
+        print("Starting balance", balance(key))
         run_qa(z, key, args.cache)
         collect(z, key, args.cache)
         assess(z, key, args.cache)
         run_links(z, key, args.cache)
         collect(z, key, args.cache, NEW_MODELS)
         verified_study(z, key, args.cache)
-        compare_review(z, key, args.cache, args.cnc)
+        compare_review(z, key, args.cache, model)
         for count in (5, 7):
-            for model in NEW_MODELS:
-                challenge_answers(z, key, args.cache, model, count)
+            for generator in NEW_MODELS:
+                challenge_answers(z, key, args.cache, generator, count)
             score_challenge(z, key, args.cache, count)
         score_graph(key, args.cache)
-        grounding_study(z, key, args.cache)
-        export(z, args.cnc, args.cache, args.results)
+        grounding_study(z, key, args.cache, matcher)
+        export(z, model, args.cache, args.results)
 
 
 if __name__ == "__main__":

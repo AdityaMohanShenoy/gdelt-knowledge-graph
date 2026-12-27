@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Evidence review · Protest news</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f3;color:#152f32;font:15px/1.55 system-ui,sans-serif}
+header{background:#102f33;color:#fff}header>div,main{max-width:1160px;margin:auto;padding:19px 26px}
+header>div,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.space{flex:1}
+.brand{font:600 22px Georgia,serif}.tag{letter-spacing:1.6px;font-weight:700;text-transform:uppercase;font-size:11px;color:#33746b}
+header small{color:#adccc9}button,input,textarea{font:inherit;border:1px solid #c6d3d0;border-radius:7px;background:#fff;color:inherit;padding:9px 14px}
+button{cursor:pointer;font-weight:600;font-size:14px}button:hover{box-shadow:0 0 0 2px #59af9d}
+button:disabled{cursor:default;opacity:.45}header button{color:#163437}button.primary,button.active{background:#106957;color:white;border-color:#106957}
+header button.primary{background:#a9efcf;color:#173632}.panel,dialog{background:white;border:1px solid #d7e1de;border-radius:13px;padding:21px 24px;margin:14px 0}
+dialog{max-width:min(540px,94vw);margin:auto;color:inherit}dialog::backdrop{background:#12353899}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid>.panel{margin:0;min-width:0}
+h1,h2,p{margin:0 0 10px}h1,h2{font-family:Georgia,serif;line-height:1.25}h1{font-size:27px}h2{font-size:21px;margin-top:8px}
+small,.muted{color:#516769;font-size:13px}summary{cursor:pointer;color:#146955;font-weight:600;margin:9px 0}details{overflow-wrap:anywhere}
+#bar{height:6px;background:#dae6e1;border-radius:6px;overflow:hidden;margin-top:15px}#fill{height:100%;background:#19846f}
+#jump{width:78px;padding:7px}textarea{display:block;width:100%;min-height:54px;margin-top:10px}
+blockquote{margin:13px 0;padding:0 12px;border-left:3px solid #a3c7c0}
+.vote{border-top:1px solid #dfebe7;margin-top:16px;padding-top:15px}
+button[data-v=reject].active{background:#9e3f31;border-color:#9e3f31}button[data-v=unsure].active{background:#886320;border-color:#886320}
+#sign input[type=text]{width:100%;margin:10px 0}#sign label{display:block;margin-bottom:16px}
+#notice{color:#983d2d}.article{white-space:pre-wrap;max-height:375px;overflow:auto}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main,header>div{padding:14px}.panel{padding:15px}.space{flex:auto}}
+</style></head>
+<body><header><div><span class="brand">Evidence review</span><small>India · 2024</small>
+<div class="space"></div><button id="restore">Import</button><input type="file" id="file" accept=".json" hidden>
+<button id="draft">Save draft</button><button class="primary" id="finish">Review &amp; sign off</button></div></header>
+<main><div class="row"><button id="links">300 candidate links</button><button id="qa">100 questions</button>
+<div class="space"></div><span id="count"></span></div>
+<div id="bar"><div id="fill"></div></div><p id="notice" role="status"></p>
+<div class="row"><button id="back">Previous</button><label>Item <input type="number" min="1" id="jump"></label>
+<span id="total"></span><button id="next">Next</button><div class="space"></div><button id="open">Next unreviewed</button></div>
+<div class="panel"><div class="tag" id="kind"></div><h1 id="title"></h1><div id="rule"></div></div>
+<section id="content"></section><div class="row"><span id="save" class="muted" role="status"></span><div class="space"></div>
+<button class="primary" id="advance">Save &amp; next</button></div>
+<p class="muted">Private offline copy. Your browser stores local drafts when available. Save a draft file before closing.
+Only signed exports record a reviewer. No ratings are prefilled or sent anywhere.</p>
+<dialog id="sign"><h2>Sign the reviewed items</h2><p id="scope"></p>
+<p class="muted">Unrated items stay unreviewed. Unsure decisions remain unresolved. Only supported items count as approved.</p>
+<label>Reviewer code or initials<input type="text" id="initials" maxlength="50" autocomplete="off"></label>
+<label><input type="checkbox" id="attest"> I personally checked the evidence for every decision in this export and these are my own judgments.</label>
+<div class="row"><button id="cancel">Cancel</button><button id="export" class="primary" disabled>Sign &amp; download JSON</button></div></dialog>
+</main><script id="dataset" type="application/json">REVIEW_DATA_HERE</script>
+<script>
+const $=id=>document.getElementById(id),data=JSON.parse($("dataset").textContent),key="evidence-"+data.version;
+const codes=["accept","reject","unsure"];
+let state={tab:"links",links:0,qa:0,ratings:{},notes:{}};
+const ids=new Set(data.links.map(x=>x.id).concat(data.qa.flatMap(q=>Object.keys(q.slots).map(a=>q.id+"-"+a))));
+function load(s){
+ if(s.version!==data.version||!["links","qa"].includes(s.tab)||!s.notes||!s.ratings||
+ !["links","qa"].every(t=>Number.isInteger(s[t])&&s[t]>=0&&s[t]<data[t].length)||
+ Object.entries(s.ratings).some(([k,v])=>!ids.has(k)||!codes.includes(v))||
+ Object.entries(s.notes).some(([k,v])=>!ids.has(k)||typeof v!=="string"))throw Error("Invalid review");
+ state={tab:s.tab,links:s.links,qa:s.qa,ratings:s.ratings,notes:s.notes}
+}
+try{let d=localStorage.getItem(key);if(d)load(JSON.parse(d))}catch{$("notice").textContent="Local drafts unavailable. Use Save draft."}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify({...state,version:data.version}));$("save").textContent="Draft saved on this device"}
+ catch{$("save").textContent="Use Save draft to keep your ratings."}
+}
+function el(tag,text,parent,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.appendChild(n);return n}
+function fields(item){return item.slots?Object.keys(item.slots).map(a=>item.id+"-"+a):[item.id]}
+function progress(){
+ const arr=data[state.tab],done=arr.filter(x=>fields(x).every(k=>state.ratings[k])).length;
+ $("count").textContent=done+" of "+arr.length+" fully rated";$("fill").style.width=(100*done/arr.length)+"%";
+ $("finish").disabled=!Object.keys(state.ratings).length
+}
+function vote(parent,id,qa){
+ const area=el("div",null,parent,"vote"),row=el("div",null,area,"row");
+ function options(){row.replaceChildren();codes.forEach((code,i)=>{
+ const b=el("button",(qa?["Meets criterion","Does not meet","Unsure"]:["Supported","Unsupported","Unsure"])[i],row,state.ratings[id]===code?"active":"");
+ b.dataset.v=code;b.setAttribute("aria-pressed",String(state.ratings[id]===code));
+ b.onclick=()=>{state.ratings[id]=code;persist();progress();options()}
+ });const undo=el("button","Clear rating",row);undo.disabled=!state.ratings[id];
+ undo.onclick=()=>{delete state.ratings[id];persist();progress();options()}}
+ options();const note=el("textarea",null,area);note.placeholder="Optional rationale or source passage";note.value=state.notes[id]||"";
+ note.oninput=()=>{state.notes[id]=note.value;persist()}
+}
+function render(){
+ const qa=state.tab==="qa",i=state[state.tab],arr=data[state.tab],item=arr[i],out=$("content");out.replaceChildren();
+ for(const tab of ["links","qa"])$(tab).className=state.tab===tab?"active":"";
+ $("jump").value=i+1;$("jump").max=arr.length;$("total").textContent="of "+arr.length;
+ $("back").disabled=i===0;$("next").disabled=i===arr.length-1;
+ $("kind").textContent=qa?"Question · "+item.kind:"Claim "+(i+1)+" · cause → effect";
+ $("title").textContent=qa?item.question:"Does the reporting support this causal link?";
+ $("rule").textContent=qa?"Rate each distinct answer against the evidence. "+item.rule:
+ "Accept a reported cause, grievance, call to action, response or clear escalation. Reject mere timing, overlap, the same event or reversed direction. Use Unsure when the evidence cannot resolve it.";
+ if(!qa){
+ const grid=el("div",null,out,"grid");
+ for(const side of ["cause","effect"]){
+ const obj=item[side],card=el("article",null,grid,"panel");el("div",side==="cause"?"Proposed cause":"Reported effect",card,"tag");el("h2",obj.label,card);
+ el("p",[obj.date,...obj.places].filter(Boolean).join(" · "),card,"muted");
+ for(const [aid,s] of obj.evidence){
+ el("blockquote",s,card);const d=el("details",null,card);el("summary","Article "+aid+" · "+data.sources[aid][0],d);
+ el("div",data.sources[aid][1],d,"article")}
+ }
+ vote(el("article",null,out,"panel"),item.id,false)
+ }else{
+ const ref=el("article",null,out,"panel");el("div","Reference material · check for errors",ref,"tag");
+ for(const t of item.targets)el("p",t,ref);
+ for(const r of item.evidence){const d=el("details",null,ref);el("summary",r.cause,d);
+ for(const s of r.sources){el("blockquote",s.quote,d);el("small",s.url,d)}}
+ for(const [a,text] of Object.entries(item.slots)){
+ const card=el("article",null,out,"panel");el("div","Answer "+a,card,"tag");el("p",text||"(Empty answer)",card);
+ vote(card,item.id+"-"+a,true)}
+ }
+ progress()
+}
+function move(i){const n=data[state.tab].length;if(Number.isInteger(i)&&i>=0&&i<n)state[state.tab]=i;
+ render();persist();window.scrollTo(0,0)}
+for(const tab of ["links","qa"])$(tab).onclick=()=>{state.tab=tab;move(state[tab])};
+$("back").onclick=()=>move(state[state.tab]-1);$("next").onclick=()=>move(state[state.tab]+1);
+$("jump").onchange=()=>move(Number($("jump").value)-1);
+$("open").onclick=()=>{const arr=data[state.tab];for(let n=1;n<=arr.length;n++){
+ let i=(state[state.tab]+n)%arr.length;if(fields(arr[i]).some(k=>!state.ratings[k]))return move(i)}
+ $("save").textContent="Queue complete. Review & sign off when ready."};
+$("advance").onclick=()=>{if(state[state.tab]+1<data[state.tab].length)move(state[state.tab]+1);else $("open").click()};
+function download(signed){
+ const record={...state,version:data.version,signed,at:new Date().toISOString()};
+ if(signed){record.reviewer=$("initials").value.trim();record.attested=true}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="gdelt-"+(signed?"signed-review":"draft")+"-"+Date.now()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+}
+$("draft").onclick=()=>download(false);$("restore").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());
+ if(Object.keys(state.ratings).length&&!confirm("Replace this device’s draft with the selected file?"))return;
+ load(s);render();persist();$("notice").textContent="Imported as a draft. Only sign your own work."}
+ catch{$("notice").textContent="Could not import that file. Check the dataset and file format."}finally{e.target.value=""}};
+$("finish").onclick=()=>{let a=Object.entries(state.ratings),l=a.filter(([k])=>!k.startsWith("q-")).length;
+ $("scope").textContent=l+" link decisions and "+(a.length-l)+" answer decisions. "+codes.map(c=>a.filter(([,v])=>v===c).length+" "+c).join(" · ")+".";
+ $("initials").value="";$("attest").checked=false;$("export").disabled=true;$("sign").showModal()};
+function check(){$("export").disabled=!($("initials").value.trim()&&$("attest").checked&&Object.keys(state.ratings).length)}
+$("initials").oninput=check;$("attest").onchange=check;
+$("cancel").onclick=()=>$("sign").close();$("export").onclick=()=>{check();if(!$("export").disabled){download(true);$("sign").close()}};
+render();
+</script></body></html>

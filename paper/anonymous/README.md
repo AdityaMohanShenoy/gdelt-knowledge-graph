@@ -105,7 +105,7 @@ python -m pytest -q tests/test_paper_evaluation.py
 ```
 
 The first command uses only the standard library. The tests require pytest.
-The replay reads `paper/results.json`. It contains the 410 blinded decisions
+The replay reads the versioned `paper/results.json` directly. It contains the 410 blinded decisions
 per method, 100 paired audit grades, 300 additional candidate decisions,
 the initial 34 questions, both 100-prompt runs, the graph comparison and the hashes, model
 identifiers, tokens and charges for cached responses. Costs omit discarded
@@ -304,6 +304,8 @@ python -m paper.evaluation --archive "$EVALUATION_ZIP" --review "$REVIEW_PAGE"
 python -m paper.evaluation --signed "$SIGNED_JSON"
 ```
 
+The renderer validates the input before creating the page. A failed validation leaves the destination available for a retry. Existing pages are never overwritten.
+
 The two queues cover the 300 additional links and 100 five-item prompts.
 They hide model identities and existing ratings. Answer grading
 compares the response with the supplied references. It does not ask the
@@ -317,6 +319,8 @@ and only computes comparisons for a completed queue, excluding unsure votes.
 Reviewers should work separately and keep exports and codes private.
 
 ## Live reruns with private inputs
+
+Supply a new output filename with `--results` for each live run. Existing files and the published replay path are protected. Prepare both local checkpoints first. The command verifies the CNC data, archive membership and integrity, and loads both models before contacting OpenRouter.
 
 A new run requires the original private evaluation ZIP and the pinned
 [CNC v2 training CSV](https://raw.githubusercontent.com/tanfiona/CausalNewsCorpus/4796c7e89d9b346f8e1280dac441dacde2be6b86/data/V2/train_subtask1.csv).
