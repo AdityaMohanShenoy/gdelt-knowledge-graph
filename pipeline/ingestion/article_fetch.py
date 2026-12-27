@@ -11,7 +11,7 @@ import aiohttp
 import asyncpg
 from ingestion.article_extractor import EXTRACTOR_VERSION, ExtractionResult, extract_article
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CONCURRENCY = 100
 PER_HOST_CONCURRENCY = 4
 HOST_DELAY_SECONDS = 2.0

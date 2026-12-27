@@ -14,7 +14,7 @@ from pathlib import Path
 
 import aiohttp
 import polars as pl
-from article_fetch import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, USER_AGENT, Job, fetch_once
+from ingestion.article_fetch import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, USER_AGENT, Job, fetch_once
 from url_utils import normalize_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -213,7 +213,7 @@ def write_report(summary: dict) -> None:
         "# P0.1 — Article fetchability",
         "",
         f"Sample: **{summary['sample_size']} URLs**, stratified round-robin by domain.",
-        "Fetched with the production fetcher (`pipeline/article_fetch.py`).",
+        "Fetched with the production fetcher (`pipeline/ingestion/article_fetch.py`).",
         "",
         f"## GATE 0.1 — {verdict}",
         "",

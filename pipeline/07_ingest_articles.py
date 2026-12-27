@@ -9,7 +9,7 @@ from typing import Any
 import aiohttp
 import asyncpg
 import pyarrow.parquet as parquet
-from article_fetch import (
+from ingestion.article_fetch import (
     CONCURRENCY,
     HOST_DELAY_SECONDS,
     MAX_RESPONSE_BYTES,

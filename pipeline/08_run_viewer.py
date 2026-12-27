@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 
 import asyncpg
-from article_fetch import ingest_targeted
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from focal_event_evaluation import evidence_audit, parse_jsonl, validate_annotation_snapshot
+from ingestion.article_fetch import ingest_targeted
 from pydantic import BaseModel
 from url_utils import normalize_url
 
