@@ -8,10 +8,13 @@ Output: out/step1_country_filtered.parquet
 """
 
 import os
+
 import duckdb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PARQUET_GLOB = os.path.join(ROOT, "out_parquet", "events", "year=2024", "**", "*.parquet").replace("\\", "/")
+PARQUET_GLOB = os.path.join(ROOT, "out_parquet", "events", "year=2024", "**", "*.parquet").replace(
+    "\\", "/"
+)
 COUNTRIES_FILE = os.path.join(ROOT, "out", "top10_countries_2024.txt")
 OUT_FILE = os.path.join(ROOT, "out", "step1_country_filtered.parquet")
 
@@ -69,7 +72,9 @@ def main():
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
     con.execute(f"COPY ({query}) TO '{OUT_FILE.replace(chr(92), '/')}' (FORMAT PARQUET)")
 
-    filtered = con.execute(f"SELECT COUNT(*) FROM read_parquet('{OUT_FILE.replace(chr(92), '/')}')" ).fetchone()[0]
+    filtered = con.execute(
+        f"SELECT COUNT(*) FROM read_parquet('{OUT_FILE.replace(chr(92), '/')}')"
+    ).fetchone()[0]
     print(f"\nFiltered events: {filtered:,}  ({filtered / total * 100:.1f}% of total)")
     print(f"Written to: {OUT_FILE}")
     con.close()

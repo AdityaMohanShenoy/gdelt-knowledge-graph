@@ -2,6 +2,7 @@
 --help is reached. A malformed string killed every refetch batch instantly
 while the supervisor reported the run as merely slow."""
 
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -23,3 +24,12 @@ def test_help_renders(script):
     )
     assert result.returncode == 0, f"{script.name} --help failed:\n{result.stderr[-600:]}"
     assert "usage:" in result.stdout
+
+
+def test_dashboard_country_codes_are_distinct():
+    utils = runpy.run_path(str(ROOT / "pipeline/dashboard/utils.py"))
+    assert [utils["lookup_country"](code) for code in ("BL", "BK", "BO")] == [
+        "Bolivia",
+        "Bosnia and Herzegovina",
+        "Belarus",
+    ]
