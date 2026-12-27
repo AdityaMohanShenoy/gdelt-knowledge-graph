@@ -360,3 +360,7 @@ reuse the historical first pass, leaving the published graph unchanged.
 from the unpacked root with `shasum -a 256 -c MANIFEST.sha256`. Graph bytes are
 preserved from the published snapshot. The review copy replaces local reviewer aliases and removes identifying links. API keys, local environment files, caches and model
 weights are excluded.
+
+## Evaluation code
+
+The command remains `python -m paper.evaluation`. In `evaluation/`, `inputs.py` reads the private source records, `provider.py` owns requests and the response cache, `grounding.py` ranks graph nodes, `retrieval.py` selects evidence, and `grading.py` scores blinded panels.
