@@ -28,7 +28,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from causal_annotation import agreement, double_sample, edge, locate_quote
+from causal.causal_annotation import agreement, double_sample, edge, locate_quote
 from focal_event_evaluation import read_jsonl
 from focal_event_screening import file_hash
 

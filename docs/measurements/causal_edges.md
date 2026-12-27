@@ -14,7 +14,7 @@ human agreement.
 
 ## Method
 
-- **Tools.** `pipeline/24_annotate_causes.py` with `pipeline/causal_annotation.py`,
+- **Tools.** `pipeline/24_annotate_causes.py` with `pipeline/causal/causal_annotation.py`,
   under `docs/causal-annotation-rubric.md`.
 - **Blind packets.**
   - Each packet is one protest with its full article(s) and its candidates in
