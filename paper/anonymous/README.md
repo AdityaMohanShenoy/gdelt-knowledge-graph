@@ -365,4 +365,4 @@ weights are excluded.
 
 The command remains `python -m paper.evaluation`. In `evaluation/`, `inputs.py` reads the private source records, `provider.py` owns requests and the response cache, `grounding.py` ranks graph nodes, `retrieval.py` selects evidence, and `grading.py` scores blinded panels.
 
-The pilot comparisons live in `baselines.py`. The paired study uses `questions.py` and `paired.py`. `statistics.py` computes summaries and `review.py` handles private review.
+`baselines.py` evaluates link decisions. `questions.py`, `paired.py` and `challenge.py` define the QA studies and share retrieval and grading. `statistics.py` computes the reported summaries, `review.py` handles private ratings, and `cli.py` selects the operation. The dashboard continues to call `causal_query.py` directly.

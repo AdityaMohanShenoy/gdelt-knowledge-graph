@@ -2,11 +2,12 @@ import json
 import zipfile
 from pathlib import Path
 
-import causal_query
 import pytest
 
+import causal_query
 from evaluation import (
     baselines,
+    cli,
     grading,
     grounding,
     provider,
@@ -42,10 +43,7 @@ def test_blind_packet_and_exact_evidence():
     }
     assert "candidate_id" not in json.dumps(baselines.packet_data(packet))
     assert "article_id" not in json.dumps(baselines.packet_data(packet))
-    assert baselines.votes(packet, {"accept": [2]}, False) == {
-        "a": "reject",
-        "b": "pass",
-    }
+    assert baselines.votes(packet, {"accept": [2]}, False) == {"a": "reject", "b": "pass"}
     output = {"accept": {"1": "because wages fell", "2": "invented"}}
     assert baselines.votes(packet, output, True) == {"a": "pass", "b": "invalid"}
     nested = {"accept": {"1": {"evidence": "wages fell"}}}
@@ -68,18 +66,14 @@ def test_cached_request_avoids_respending(tmp_path, monkeypatch):
     def fake_api(key, method, payload):
         calls.append(json.loads(payload))
         return {
-            "choices": [
-                {"message": {"content": '{"accept":[]}'}, "finish_reason": "stop"}
-            ],
+            "choices": [{"message": {"content": '{"accept":[]}'}, "finish_reason": "stop"}],
             "model": provider.GPT,
             "usage": {"cost": 0.01},
         }
 
     monkeypatch.setattr(provider, "api", fake_api)
     for _ in range(2):
-        result = provider.request(
-            "unused", tmp_path, provider.GPT, baselines.ONE, {"a": 1}, 32
-        )
+        result = provider.request("unused", tmp_path, provider.GPT, baselines.ONE, {"a": 1}, 32)
         assert result["answer"] == {"accept": []}
     assert len(calls) == 1
     assert calls[0]["provider"]["zdr"]
@@ -89,14 +83,7 @@ def test_replay_graph_and_audit():
     data = json.loads(Path("paper/results.json").read_text())
     assert len(data["links"]) == 410
     assert sum(r["human"] is None for r in data["links"]) == 203
-    assert statistics.metrics(data["links"], "original") == [
-        148,
-        0,
-        28,
-        100,
-        84.1,
-        91.4,
-    ]
+    assert statistics.metrics(data["links"], "original") == [148, 0, 28, 100, 84.1, 91.4]
     assert statistics.metrics(data["links"], "one") == [126, 9, 50, 93.3, 71.6, 81.0]
     assert len(data["audit"]) == 100
     assert sum(a["first"] == a["second"] for a in data["audit"]) == 76
@@ -107,10 +94,7 @@ def test_replay_graph_and_audit():
         assert q["question"] == questions.QUESTIONS[q["id"]][q["variant"]]
         answer = causal_query.explain(graph, q["question"])
         assert answer["status"] == q["status"]
-        assert (
-            " ".join(p["text"] for p in answer.get("paths", []))
-            == q["answers"]["graph"]
-        )
+        assert " ".join(p["text"] for p in answer.get("paths", [])) == q["answers"]["graph"]
         for judge in ("matches", "check"):
             for name, ids in q[judge].items():
                 assert not ids or q["answers"][name]
@@ -147,9 +131,7 @@ def test_support_counts_missing_and_invalid_citations(monkeypatch):
 
     monkeypatch.setattr(grading, "request", fake_request)
     claims = [{"text": "cuts", "cite": ids} for ids in ([1], [], [2])]
-    results = {
-        "m": {"node": None, "answers": {"lookup": ""}, "claims": {"rag": claims}}
-    }
+    results = {"m": {"node": None, "answers": {"lookup": ""}, "claims": {"rag": claims}}}
     assert grading.grade_support(None, None, "why", ["cuts"], results, None) == {
         "m/rag": [True, False, False]
     }
@@ -165,11 +147,7 @@ def test_replay_paired_study():
         assert set(g["models"]) == set(provider.GENERATORS)
         for model, answers in g["models"].items():
             node = answers["node"]
-            paths = (
-                causal_query.explain(graph, q["question"], node=node)["paths"]
-                if node
-                else []
-            )
+            paths = causal_query.explain(graph, q["question"], node=node)["paths"] if node else []
             assert answers["answers"]["lookup"] == " ".join(p["text"] for p in paths)
             for method in ("hybrid", "rag"):
                 claims = answers["claims"][method]
@@ -182,8 +160,7 @@ def test_replay_paired_study():
             for scores in g[judge].values():
                 assert all(1 <= i <= len(q["causes"]) for i in scores["causes"])
                 assert all(
-                    set(g["links"][i - 1]).issubset(scores["causes"])
-                    for i in scores["links"]
+                    set(g["links"][i - 1]).issubset(scores["causes"]) for i in scores["links"]
                 )
 
 
@@ -223,11 +200,7 @@ def test_blank_graph_matches_and_duplicate_answers(monkeypatch):
         return {"status": "ok", "paths": []}
 
     monkeypatch.setattr(retrieval, "explain", empty)
-    case: dict = {
-        "question": "What followed?",
-        "kind": "consequence",
-        "targets": ["strike"],
-    }
+    case: dict = {"question": "What followed?", "kind": "consequence", "targets": ["strike"]}
     response = retrieval.graph_response(None, case)
     assert response["answer"] == "" and response["paths"] == 0
     case["responses"] = {
@@ -294,9 +267,7 @@ def test_independent_audit_and_question_panel():
         assert len(large["score"]) == len(large["second"]) == 4
     for q in cases:
         assert len(q["articles"]) == 5
-        assert set(q["slots"].values()) == {
-            v["answer"] for v in q["responses"].values()
-        }
+        assert set(q["slots"].values()) == {v["answer"] for v in q["responses"].values()}
         assert len(q["responses"]) == 4
         assert q["responses"].keys() == q["score"].keys() == q["second"].keys()
     assert len(data["verification"]) == 34
@@ -314,10 +285,7 @@ def test_question_routes_and_constraints():
         "an embargo",
     )
     assert grounding.parse_question("What did the embargo lead to?")[0] == "effects"
-    assert (
-        grounding.parse_question("Give two distinct reasons for the march")[0]
-        == "multiple"
-    )
+    assert grounding.parse_question("Give two distinct reasons for the march")[0] == "multiple"
     assert grounding.parse_question("What led to the march?")[0] == "causes"
     assert grounding.ordered({"b": 1.0, "a": 1.0}) == ["a", "b"]
     assert grounding.scale_scores({"a": 0}) == {}
@@ -333,9 +301,7 @@ def test_grounded_questions_replay():
         assert old["question"] == new["question"]
         assert old["targets"] == new["targets"]
         assert all(new["responses"][k] == v for k, v in old["responses"].items())
-    excluded = {
-        graph.component[n] for n in graph.seeds if n[3:9] in questions.QUESTIONS
-    }
+    excluded = {graph.component[n] for n in graph.seeds if n[3:9] in questions.QUESTIONS}
     for c in rows[100:]:
         assert graph.component[c["event"]] not in excluded
         excluded.add(graph.component[c["event"]])
@@ -357,23 +323,15 @@ def test_grounded_questions_replay():
         for path in r["paths"]:
             chain = [graph.edges[e] for e in path["edges"]]
             assert causal_query.sentence(graph, chain) == path["text"]
-            assert all(
-                a["target"] == b["source"]
-                for a, b in zip(chain, chain[1:], strict=False)
-            )
+            assert all(a["target"] == b["source"] for a, b in zip(chain, chain[1:], strict=False))
             if r["mode"] == "bridge":
                 assert len(chain) >= 2
             if r["mode"] == "effects":
-                assert (
-                    chain[0]["source"] == r["node"]
-                    and chain[-1]["target"] in graph.seeds
-                )
+                assert chain[0]["source"] == r["node"] and chain[-1]["target"] in graph.seeds
             else:
                 assert chain[-1]["target"] == r["node"] and r["node"] in graph.seeds
             if r["mode"] == "multiple":
-                assert (
-                    len({graph.edges[p["edges"][0]]["source"] for p in r["paths"]}) == 2
-                )
+                assert len({graph.edges[p["edges"][0]]["source"] for p in r["paths"]}) == 2
             assert path["text"] in r["answer"]
 
 
@@ -391,8 +349,7 @@ def test_grounding_cli_runs_without_paid_calls(monkeypatch, capsys):
     matcher = Matcher()
     monkeypatch.setattr(grounding.EventMatcher, "local", lambda g: matcher)
     monkeypatch.setattr(
-        "sys.argv",
-        ["evaluation", "--ground", "Why did farmers assemble in Shambhu in May 2024?"],
+        "sys.argv", ["evaluation", "--ground", "Why did farmers assemble in Shambhu in May 2024?"]
     )
     ev.main()
     answer = json.loads(capsys.readouterr().out)
@@ -400,10 +357,7 @@ def test_grounding_cli_runs_without_paid_calls(monkeypatch, capsys):
     assert answer["sources"] and all(
         v == graph.edges[k]["source_urls"] for k, v in answer["sources"].items()
     )
-    assert (
-        matcher.answer("Why did farmers assemble in Shambhu in 2022?")["status"]
-        == "no_match"
-    )
+    assert matcher.answer("Why did farmers assemble in Shambhu in 2022?")["status"] == "no_match"
     assert matcher.answer("Why did farmers protest?")["status"] == "clarify"
     assert matcher.answer("Why did farmers assemble in Shambhu?")["status"] == "clarify"
 
@@ -451,25 +405,17 @@ def live_args(tmp_path, monkeypatch, *options):
             *options,
         ],
     )
-    monkeypatch.setattr(
-        provider, "api", lambda *a: pytest.fail("Unexpected provider call")
-    )
+    monkeypatch.setattr(provider, "api", lambda *a: pytest.fail("Unexpected provider call"))
     monkeypatch.setenv("OPENROUTER_API_KEY", "test")
 
 
 @pytest.mark.parametrize("option", ["missing", "published", "existing"])
 def test_live_requires_fresh_results_path(tmp_path, monkeypatch, option):
     monkeypatch.chdir(tmp_path)
-    path = (
-        Path("paper/results.json") if option == "published" else Path("rerun.results")
-    )
+    path = Path("paper/results.json") if option == "published" else Path("rerun.results")
     if option == "existing":
         path.write_text("saved")
-    live_args(
-        tmp_path,
-        monkeypatch,
-        *([] if option == "missing" else ["--results", str(path)]),
-    )
+    live_args(tmp_path, monkeypatch, *([] if option == "missing" else ["--results", str(path)]))
     with pytest.raises(SystemExit) as err:
         ev.main()
     assert err.value.code == 2
@@ -483,7 +429,7 @@ def test_preflight_precedes_spending(tmp_path, monkeypatch):
     (tmp_path / "cnc.csv").write_text("incorrect corpus")
     with pytest.raises(ValueError, match="Expected CNC"):
         ev.main()
-    monkeypatch.setattr(ev, "train", lambda path: object())
+    monkeypatch.setattr(cli, "train", lambda path: object())
     with pytest.raises(ValueError, match="Missing evaluation inputs"):
         ev.main()
     assert not output.exists()
@@ -507,3 +453,37 @@ def test_review_failure_allows_retry(tmp_path, monkeypatch):
     assert "REVIEW_DATA_HERE" not in path.read_text()
     with pytest.raises(FileExistsError):
         ev.main()
+
+
+def test_preflight_requires_cached_models_before_api(tmp_path, monkeypatch):
+    live_args(tmp_path, monkeypatch, "--results", str(tmp_path / "new.results"))
+    with zipfile.ZipFile(tmp_path / "inputs.zip", "w") as archive:
+        for name in cli.REQUIRED_INPUTS:
+            archive.writestr(name, "[]")
+
+    def unavailable(graph):
+        raise OSError("Checkpoint missing")
+
+    monkeypatch.setattr(cli, "train", lambda path: object())
+    monkeypatch.setattr(grounding.EventMatcher, "local", unavailable)
+    with pytest.raises(OSError, match="Checkpoint missing"):
+        ev.main()
+
+
+@pytest.mark.parametrize("count", [5, 7])
+def test_shared_evidence_preserves_item_budget(monkeypatch, count):
+    from evaluation import challenge
+
+    def indexes(z, graph, limit):
+        assert limit == count
+        return lambda q: list(enumerate("abcdefg"[:limit])), lambda q: [("node", "label")]
+
+    monkeypatch.setattr(challenge, "indexes", indexes)
+    monkeypatch.setattr(
+        challenge, "explain", lambda *a, **kw: {"paths": [{"text": "p"}, {"text": "q"}]}
+    )
+    cases = [{"question": "why?"}]
+    contexts = challenge.evidence_contexts(None, None, cases, count)
+    assert contexts[0]["rag"] == list("abcdefg"[:count])
+    assert contexts[0]["hybrid"] == list("abcdefg"[: count - 2]) + ["p", "q"]
+    assert cases[0]["articles"] == list(range(count))
