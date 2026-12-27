@@ -13,11 +13,21 @@ import os
 import duckdb
 import math
 
-import causal_query
 import scoring
+from dashboard.evidence import score_event
+from dashboard.graph import (
+    consequences_question as consequences_question,
+    demo as demo,
+    explain_question as explain_question,
+    explain_stats as explain_stats,
+    explain_topics as explain_topics,
+    get_graph as get_graph,
+    router as graph_router,
+)
 from scoring.sql import num, rows, safe
 
 app = FastAPI(title="GDELT Intel API", version="1.0")
+app.include_router(graph_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -103,18 +113,6 @@ def _quad_filter(quad: str) -> str:
 
 def _date_filter(date_from: int, date_to: int) -> str:
     return f"AND day >= {date_from} AND day <= {date_to}"
-
-# ── Compiled causal graph (Phase 13) ────────────────────────────────────────
-# The one runtime input besides the parquet: the graph pipeline/40_build_graph.py
-# compiled and published. Small (~300KB), read once, only by /api/explain*.
-GRAPH_FILE = ROOT / "out" / "causal_graph.json"
-_graphs = {}
-
-def get_graph(implied: bool = False):
-    # Default view hides AI-only links on implied evidence; implied=True shows all.
-    if implied not in _graphs and GRAPH_FILE.exists():
-        _graphs[implied] = causal_query.Graph.load(GRAPH_FILE, implied=implied)
-    return _graphs.get(implied)
 
 # ── Routes ───────────────────────────────────────────────────────────────────
 @app.get("/")
@@ -618,253 +616,9 @@ async def causal_score(event_id: str = "", country: str = "IN"):
     con = get_con()
     cc = _cc_or_default(country)
 
-    eid = "".join(ch for ch in str(event_id) if ch.isdigit())
-    if not eid:
-        return {"error": "no_event", "channels": scoring.CHANNEL_META, "target": None,
-                "candidates": [], "coverage": 0.0}
+    return score_event(con, event_id, cc)
 
-    tgt = con.execute(f"""
-        SELECT GlobalEventID, day, EventRootCode, QuadClass, GoldsteinScale,
-               Actor1Name, Actor2Name, SOURCEURL, precursor_ids
-        FROM events
-        WHERE GlobalEventID = {eid}
-        ORDER BY day, GlobalEventID
-        LIMIT 1
-    """).fetchone()
-
-    if tgt is None:
-        return {"error": "not_found", "channels": scoring.CHANNEL_META, "target": None,
-                "candidates": [], "coverage": 0.0}
-
-    t_day  = int(num(tgt[1]))
-    t_rc   = str(tgt[2]).zfill(2) if tgt[2] else "00"
-    t_prec = str(tgt[8]) if tgt[8] else ""
-    t_tokens = scoring.actor_tokens(tgt[5], tgt[6])
-
-    target = {
-        "id":         str(int(num(tgt[0]))),
-        "date":       str(t_day),
-        "root_code":  t_rc,
-        "root_label": scoring.ROOT_LABEL.get(t_rc, t_rc),
-        "quad":       str(tgt[3]) if tgt[3] else "",
-        "goldstein":  round(num(tgt[4]), 2),
-        "actor1":     str(tgt[5]) if tgt[5] else "",
-        "actor2":     str(tgt[6]) if tgt[6] else "",
-        "url":        str(tgt[7]) if tgt[7] else "",
-    }
-
-    # Which (day, root code) groups the pipeline already linked as precursors.
-    documented_groups = set()
-    prec_ids = [p.strip() for p in t_prec.split(",") if p.strip().isdigit()][:20]
-    if prec_ids:
-        id_list = ",".join(prec_ids)
-        for r in _rows(con.execute(f"""
-            SELECT day, COALESCE(NULLIF(EventRootCode, ''), '00') AS rc
-            FROM events
-            WHERE GlobalEventID IN ({id_list})
-            ORDER BY day, rc
-        """)):
-            documented_groups.add((int(num(r["day"])), str(r["rc"]).zfill(2)))
-
-    # Weight actor overlap by how rare each name is in the corpus, so a match
-    # on "SAMYUKTA KISAN MORCHA" counts far more than one on "UNITED".
-    tok_idf = scoring.token_idf(con, sorted(t_tokens))
-    probe = scoring.pick_probes(tok_idf)
-    idf_sum = sum(tok_idf[t]["idf"] for t in probe) or 1.0
-    # Candidate groups: one per (day, root code) in the preceding window.
-    lo = t_day - scoring.CAUSAL_WINDOW_DAYS
-    cands = scoring.candidate_groups(con, cc, lo, t_day, probe)
-
-    raw_events = int(num(con.execute(f"""
-        SELECT COUNT(*) FROM events
-        WHERE ActionGeo_CountryCode = '{safe(cc)}'
-          AND day >= {lo} AND day < {t_day}
-    """).fetchone()[0]))
-
-    n_groups = len(cands)
-    cands = [r for r in cands if int(num(r["n"])) >= scoring.MIN_GROUP_EVENTS]
-
-    midx = scoring.matrix_index(scoring.matrix_rows(con, cc))
-
-    scored = []
-    for r in cands:
-        ch, feat = scoring.channels.score(
-            r, target_rc=t_rc, matrix_index=midx, probe=probe,
-            token_idf=tok_idf, idf_sum=idf_sum, documented_groups=documented_groups,
-        )
-        z, conf = scoring.fuse(ch)
-        why = scoring.channels.explain(
-            feat, target_rc=t_rc, probe=probe, token_idf=tok_idf,
-        )
-        c_day, c_rc = feat["c_day"], feat["c_rc"]
-        stat, suff, domains, hits = feat["stat"], feat["suff"], feat["domains"], feat["hits"]
-        grade, rule = scoring.grade(
-            feat["documented"], feat["corroboration"], feat["prior"],
-            feat["contrastive"], feat["actors"], suff, conf, domains,
-        )
-        qmap = {w["key"]: w["question"] for w in why}
-        terms = scoring.terms(ch, qmap)
-
-        scored.append({
-            "group_id":    f"{c_day}-{c_rc}",
-            "_rc":         c_rc,
-            "rep_id":      str(int(num(r["rep_id"]))),
-            "date":        str(c_day),
-            "lag_days":    max(t_day - c_day, 0),
-            "root_code":   c_rc,
-            "root_label":  scoring.ROOT_LABEL.get(c_rc, c_rc),
-            "event_count": int(num(r["n"])),
-            "domains":     domains,
-            "avg_goldstein": round(num(r["avg_g"]), 2),
-            "actor_hits":  {t: hits[t] for t in probe},
-            "channels":    ch,
-            "confidence":  round(conf, 4),
-            "grade":       grade,
-            "sufficiency": round(num(stat.get("sufficiency")), 3),
-            "necessity":   round(num(stat.get("necessity")), 3),
-            "lift":        round(num(stat.get("lift")), 3),
-            "trace": {
-                "why":        why,
-                "terms":      terms,
-                "intercept":  scoring.CAUSAL_INTERCEPT,
-                "z":          round(z, 3),
-                "grade_rule": rule,
-                # Same code both sides: cause and effect spike days are the same
-                # set, so sufficiency and necessity are structurally identical
-                # and this channel measures recurrence, not a distinct relation.
-                "self_pair":  c_rc == t_rc,
-            },
-        })
-
-    # The same event type recurring on five different days is one candidate
-    # cause seen five times, not five causes. Keep each type at its best lag.
-    scored.sort(key=lambda c: (-c["confidence"], c["lag_days"], c["date"], c["root_code"]))
-    best = {}
-    for c in scored:
-        best.setdefault(c["_rc"], c)
-    scored = sorted(best.values(),
-                    key=lambda c: (-c["confidence"], c["lag_days"], c["root_code"]))
-    for c in scored:
-        c.pop("_rc", None)
-
-    counts = {}
-    for c in scored:
-        counts[c["grade"]] = counts.get(c["grade"], 0) + 1
-
-    # How much of the explanation rests on links we would actually stand behind.
-    kept = [c for c in scored if c["grade"] in ("confirmed", "reported", "pattern")]
-    coverage = (sum(c["confidence"] for c in kept) /
-                sum(c["confidence"] for c in scored)) if scored else 0.0
-
-    return {
-        "country":    cc,
-        "target":     target,
-        "retrieval": {
-            "window_from": lo, "window_to": t_day,
-            "raw_events":  raw_events,
-            "groups":      n_groups,
-            "kept":        len(cands),
-            "deduped":     len(scored),
-            "min_group":   scoring.MIN_GROUP_EVENTS,
-            "actor_probe": probe,
-            "actor_tokens": [
-                {"token": t,
-                 "df": tok_idf[t]["df"],
-                 "share": round(tok_idf[t]["share"], 5),
-                 "idf": round(tok_idf[t]["idf"], 2),
-                 "used": t in probe,
-                 "reason": ("selected" if t in probe else
-                            "never appears in the corpus" if tok_idf[t]["df"] == 0 else
-                            f"too common — in {tok_idf[t]['share']*100:.1f}% of events"
-                            if tok_idf[t]["share"] > scoring.ACTOR_MAX_SHARE else
-                            "usable but not among the rarest")}
-                for t in sorted(tok_idf, key=lambda x: (-tok_idf[x]["idf"], x))
-            ],
-        },
-        "channels":   scoring.CHANNEL_META,
-        "weights":    scoring.CAUSAL_W,
-        "intercept":  scoring.CAUSAL_INTERCEPT,
-        "window_days": scoring.CAUSAL_WINDOW_DAYS,
-        "candidates": scored[:14],
-        "grade_counts": counts,
-        "coverage":   round(coverage, 3),
-        "calibrated": False,
-    }
 
 # ── Serve frontend static assets if any ──────────────────────────────────────
 if (ROOT / "frontend").exists():
     app.mount("/static", StaticFiles(directory=ROOT / "frontend"), name="static")
-
-
-# ── Causal questions over the compiled graph (Phase 13) ─────────────────────
-@app.get("/api/explain/topics")
-async def explain_topics(direction: str = "causes", implied: bool = False):
-    """Starting points: for causes, the protests the graph explains, newest first;
-    for effects, the causes that led to the most, most first."""
-    g = get_graph(implied)
-    if g is None:
-        return {"error": "no_graph", "topics": []}
-    if direction == "effects":
-        reach = {n: len(causal_query.ancestors(g, [n], direction="effects")[1])
-                 for n in g.children}
-        topics = [{**causal_query.node_card(g, n, {}), "downstream_links": reach[n]}
-                  for n in sorted(reach, key=lambda n: (-reach[n], n))]
-    else:
-        topics = [causal_query.node_card(g, n, {}) for n in g.seeds]
-        topics.sort(key=lambda t: (t["date"] or "", t["id"]), reverse=True)
-    return {"graph_version": g.version, "topics": topics, "direction": direction,
-            "nodes": len(g.nodes), "edges": len(g.edges),
-            "hidden_implied": g.data.get("hidden_implied", 0)}
-
-
-@app.get("/api/explain/stats")
-async def explain_stats(implied: bool = False):
-    """Live counts for the demo page, from the same graph view the explain API uses."""
-    g = get_graph(implied)
-    if g is None:
-        return {"error": "no_graph"}
-    return {**causal_query.graph_stats(g), "hidden_implied": g.data.get("hidden_implied", 0)}
-
-
-@app.get("/demo")
-async def demo():
-    return FileResponse(ROOT / "frontend" / "demo.html")
-
-
-@app.get("/api/explain")
-async def explain_question(q: str = "", cluster: int | None = None, k: int = 5,
-                           node: str | None = None, implied: bool = False,
-                           rank: str = "coverage"):
-    """Why did this happen? Ground the question, rank cause chains, explain from
-    graph records only. Several matching clusters come back as a clarification."""
-    g = get_graph(implied)
-    if g is None:
-        return {"status": "error", "error": "no_graph"}
-    return _ask(g, q, cluster, k, node, "causes", rank)
-
-
-def _ask(g, q: str, cluster, k: int, node, direction: str, rank: str = "coverage"):
-    """rank="evidence" orders chains without favouring causes that more outlets reported."""
-    q = q[:300]
-    k = max(1, min(k, 10))
-    if rank not in causal_query.RANKS:
-        return {"status": "error", "error": "rank must be coverage or evidence"}
-    if node:
-        return causal_query.explain(g, q.strip(), k=k, node=node, direction=direction, rank=rank)
-    if not q.strip():
-        return {"status": "no_match", "question": q, "query_terms": [], "direction": direction}
-    return causal_query.explain(g, q.strip(), cluster=cluster, k=k, direction=direction, rank=rank)
-
-
-@app.get("/api/consequences")
-async def consequences_question(q: str = "", cluster: int | None = None, k: int = 5,
-                                node: str | None = None, implied: bool = False,
-                                rank: str = "coverage"):
-    """What did this lead to? The same grounding and ranking as /api/explain, read
-    downstream. Effects are only those the graph records: it was built by tracing
-    the causes of protests, so it holds protests and the steps toward them."""
-    g = get_graph(implied)
-    if g is None:
-        return {"status": "error", "error": "no_graph"}
-    return _ask(g, q, cluster, k, node, "effects", rank)
-
