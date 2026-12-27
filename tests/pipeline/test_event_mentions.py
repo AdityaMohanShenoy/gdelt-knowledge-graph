@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import spacy
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from event_mentions import extract_article, extract_sentence, validate_mention  # noqa: E402
+from extraction.event_mentions import extract_article, extract_sentence, validate_mention  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -162,7 +162,7 @@ def test_scheduled_event_is_announced_and_keeps_its_actor(nlp):
 
 
 def test_review_keeps_only_verbatim_spans_and_records_rejections(nlp):
-    from event_mentions import apply_review
+    from extraction.event_mentions import apply_review
 
     text = "Police arrested 220 students in Howrah. The union called a bandh on Friday."
     gold = article(text, [

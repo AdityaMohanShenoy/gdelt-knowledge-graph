@@ -1069,7 +1069,7 @@ def test_headline_echoes_rank_last_only_when_enabled():
     assert echo(headline + ".", headline, 0.8)
     assert not echo("Monks marched from Bagbazar to Vivekananda's house on Friday.", headline, 0.8)
     assert not echo("Kolkata protest", headline, 0.8)  # too short to call an echo
-    record = {
+    record: dict[str, Any] = {
         "headline": headline,
         "sentences": [
             {"sentence_id": 1, "text": headline, "event_relevance": 1.0},

@@ -22,9 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "pipeline"))
 
+from url_utils import normalize_url  # noqa: E402
+
 from annotator.app import search_path_setup  # noqa: E402
 from scoring.sql import num, rows, safe  # noqa: E402
-from url_utils import normalize_url  # noqa: E402
 
 DEFAULT_PARQUET = ROOT / "out" / "step2_causal_filtered.parquet"
 ARTICLE_DB = "postgresql://gdelt:gdelt_local@localhost:5433/gdelt"
@@ -52,9 +53,13 @@ async def headline_index(urls: list[str]) -> dict[str, dict]:
             "SELECT url_key, title, published_at FROM article_documents"
             " WHERE url_key = ANY($1::text[]) AND title IS NOT NULL",
             urls)
-        return {r["url_key"]: {"title": r["title"],
-                               "published_at": str(r["published_at"]) if r["published_at"] else None}
-                for r in got}
+        return {
+            r["url_key"]: {
+                "title": r["title"],
+                "published_at": str(r["published_at"]) if r["published_at"] else None,
+            }
+            for r in got
+        }
     finally:
         await conn.close()
 

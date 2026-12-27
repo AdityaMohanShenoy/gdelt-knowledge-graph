@@ -12,7 +12,7 @@ inference and no paid API at query time.
 
 ## How it answers
 
-`causal_query.py` serves `/api/explain` and `/api/explain/topics`.
+`app.py` mounts the FastAPI router in `dashboard/graph.py`. It loads each graph view lazily and calls `causal_query.py` for traversal. The separate Parquet scorer in `dashboard/evidence.py` serves `/api/causal/score`. The Vercel function excludes research evaluation code and manuscript artifacts.
 
 **Grounding.**
 - Each node gets a bag of words:

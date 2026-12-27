@@ -13,7 +13,7 @@ spot-check of Phase 10 below.
 
 ## Method
 
-`pipeline/causal_expansion.py` and `pipeline/25_expand.py` compute the state
+`pipeline/causal/causal_expansion.py` and `pipeline/25_expand.py` compute the state
 after each level. Retrieval is `pipeline/22_retrieve_causes.py --targets`, and
 judging is `pipeline/24_annotate_causes.py` under
 `docs/causal-annotation-rubric-v2.md`.

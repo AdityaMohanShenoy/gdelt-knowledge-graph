@@ -15,6 +15,7 @@ Usage:
 """
 
 import os
+
 import polars as pl
 from neo4j import GraphDatabase
 
@@ -220,7 +221,9 @@ def main():
     rel_rows = [
         {
             "event_id": str(row["GlobalEventID"]),
-            "geo_country": str(row["ActionGeo_CountryCode"]) if row["ActionGeo_CountryCode"] else "",
+            "geo_country": str(row["ActionGeo_CountryCode"])
+            if row["ActionGeo_CountryCode"]
+            else "",
             "actor1": str(row["Actor1Name"]) if row["Actor1Name"] else "",
             "actor2": str(row["Actor2Name"]) if row["Actor2Name"] else "",
             "url": str(row["SOURCEURL"]) if row["SOURCEURL"] else "",
@@ -250,11 +253,17 @@ def main():
     print("\nDone! Neo4j graph populated.")
     print("\nSample queries to try:")
     print("  // Events per country")
-    print("  MATCH (e:Event)-[:OCCURRED_IN]->(c:Country) RETURN c.name, count(e) ORDER BY count(e) DESC")
+    print(
+        "  MATCH (e:Event)-[:OCCURRED_IN]->(c:Country) "
+        "RETURN c.name, count(e) ORDER BY count(e) DESC"
+    )
     print("  // Causal chains (up to 3 hops)")
     print("  MATCH path=(e1:Event)-[:PRECEDED_BY*1..3]->(e2:Event) RETURN path LIMIT 25")
     print("  // Most active actors")
-    print("  MATCH (a:Actor)-[:ACTOR1_IN]->(e:Event) RETURN a.name, count(e) as events ORDER BY events DESC LIMIT 20")
+    print(
+        "  MATCH (a:Actor)-[:ACTOR1_IN]->(e:Event) "
+        "RETURN a.name, count(e) as events ORDER BY events DESC LIMIT 20"
+    )
 
 
 if __name__ == "__main__":

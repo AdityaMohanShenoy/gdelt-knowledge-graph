@@ -33,14 +33,6 @@ REJECT_REASONS = [
     "DUPLICATE_EVENT", "CORRELATED_ONLY", "INSUFFICIENT_EVIDENCE",
     "WRONG_DIRECTION", "OTHER",
 ]
-ANNOTATORS = ["pabo", "nambi", "akka", "shenoy"]
-
-# Unset, the tool is open — which is fine on localhost. Set it before putting
-# this on a public URL: `annotations` refuses DELETE, so anything a stranger
-# writes is permanent in the set P3.4's calibration rests on.
-ANNOTATOR_TOKEN = os.environ.get("ANNOTATOR_TOKEN", "")
-DEFAULT_SCHEMA = os.environ.get("EVIDENCE_SCHEMA", "public")
-DOUBLE_ANNOTATED_EVERY = 4   # P2.4 wants a quarter judged twice, for agreement
 
 RELATION_TYPES = [
     "TRIGGERS", "MOTIVATES", "MOBILIZES", "ENABLES",

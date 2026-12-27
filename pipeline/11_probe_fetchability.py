@@ -10,18 +10,14 @@ import asyncio
 import collections
 import json
 import re
-import sys
 from pathlib import Path
 
 import aiohttp
 import polars as pl
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "pipeline"))
-
-from article_fetch import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, USER_AGENT, Job, fetch_once
+from ingestion.article_fetch import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, USER_AGENT, Job, fetch_once
 from url_utils import normalize_url
 
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PARQUET = ROOT / "data/working/india-2024/target_events_url_validated.parquet"
 CACHE_PATH = ROOT / "out/fetch_probe_cache.json"
 RESULT_PATH = ROOT / "out/fetch_probe.json"
@@ -174,7 +170,11 @@ def summarize(records: list[dict], corpus_counts: dict[str, int]) -> dict:
     }
 
     def rate(rows):
-        return round(len([r for r in rows if r["status"] == "extracted"]) / len(rows), 4) if rows else None
+        return (
+            round(len([r for r in rows if r["status"] == "extracted"]) / len(rows), 4)
+            if rows
+            else None
+        )
 
     tiers = {
         "top_10_domains": rate([r for r in records if r["host"] in top_hosts]),
@@ -186,10 +186,12 @@ def summarize(records: list[dict], corpus_counts: dict[str, int]) -> dict:
         "gate_threshold": GATE_THRESHOLD,
         "gate_passed": (len(extracted) / total if total else 0) >= GATE_THRESHOLD,
         "by_tier": tiers,
-        "paywall_share": round(len([r for r in records if r.get("paywalled")]) / total, 4) if total else 0,
-        "complete_html_share": round(
-            len([r for r in records if r.get("complete_html")]) / total, 4
-        ) if total else 0,
+        "paywall_share": round(len([r for r in records if r.get("paywalled")]) / total, 4)
+        if total
+        else 0,
+        "complete_html_share": round(len([r for r in records if r.get("complete_html")]) / total, 4)
+        if total
+        else 0,
         "status_counts": dict(collections.Counter(r["status"] for r in records).most_common()),
         "language_counts": dict(
             collections.Counter(r.get("language", "unknown") for r in extracted).most_common(8)
@@ -202,13 +204,16 @@ def summarize(records: list[dict], corpus_counts: dict[str, int]) -> dict:
 
 def write_report(summary: dict) -> None:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    pct = lambda v: "n/a" if v is None else f"{100 * v:.1f}%"
+
+    def pct(v):
+        return "n/a" if v is None else f"{100 * v:.1f}%"
+
     verdict = "PASSED" if summary["gate_passed"] else "FAILED"
     lines = [
         "# P0.1 — Article fetchability",
         "",
         f"Sample: **{summary['sample_size']} URLs**, stratified round-robin by domain.",
-        f"Fetched with the production fetcher (`pipeline/article_fetch.py`).",
+        "Fetched with the production fetcher (`pipeline/ingestion/article_fetch.py`).",
         "",
         f"## GATE 0.1 — {verdict}",
         "",

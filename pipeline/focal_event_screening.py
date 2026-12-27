@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
-from article_extractor import EXTRACTOR_VERSION, extract_article
 from focal_events import text_hash
+from ingestion.article_extractor import EXTRACTOR_VERSION, extract_article
 from url_utils import normalize_url
 
 ROOT = Path(__file__).resolve().parents[1]

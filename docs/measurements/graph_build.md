@@ -115,7 +115,9 @@ tables keep the same row counts before and after building. Only
 - **Search status of nodes:** PARENTS_FOUND 101, NO_SUPPORTED_PARENT_FOUND 94,
   UNVERIFIABLE 7, OUT_OF_SCOPE 5, NOT_YET_REVIEWED 5.
 
-**Test.** `tests/test_graph_store.py` checks all of this against a throwaway
+**Implementation.** `pipeline/graph/graph_store.py` owns graph assembly and persistence.
+
+**Test.** `tests/pipeline/test_graph_store.py` checks all of this against a throwaway
 schema:
 - a reload inserts nothing;
 - two builds are byte-identical;

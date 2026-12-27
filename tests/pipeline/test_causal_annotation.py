@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from causal_annotation import agreement, double_sample, edge, kappa  # noqa: E402
+from causal.causal_annotation import agreement, double_sample, edge, kappa  # noqa: E402
 
 CLAIM = {"claim_id": "cl:1", "cause_event_id": "ce:arrest", "cause_kind": "event",
          "effect_event_id": "ce:fast", "lag_days": 13}

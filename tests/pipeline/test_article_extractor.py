@@ -3,8 +3,8 @@ import importlib.util
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = ROOT / "pipeline" / "article_extractor.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT_PATH = ROOT / "pipeline" / "ingestion" / "article_extractor.py"
 
 
 def load_extractor():
@@ -332,12 +332,17 @@ def _dated_html(meta: str, token: str = "alpha") -> str:
         f"clear the extractor minimums for length and sentence count.</p>"
         for i in range(8)
     )
-    return f"<html><head>{meta}<title>Dated article</title></head><body><article>{body}</article></body></html>"
+    return (
+        f"<html><head>{meta}<title>Dated article</title></head>"
+        f"<body><article>{body}</article></body></html>"
+    )
 
 
 def test_extract_article_keeps_the_publication_date():
     extractor = load_extractor()
-    html = _dated_html('<meta property="article:published_time" content="2024-03-12T10:00:00Z">', "harvest")
+    html = _dated_html(
+        '<meta property="article:published_time" content="2024-03-12T10:00:00Z">', "harvest"
+    )
 
     result = extractor.extract_article(html, url="https://example.test/a")
 
@@ -350,7 +355,9 @@ def test_max_date_rejects_a_crawl_date_masquerading_as_publication():
     date. Unbounded, a 2024 article reads as 2026 and corrupts any temporal
     reasoning built on it."""
     extractor = load_extractor()
-    html = _dated_html('<meta property="article:modified_time" content="2026-09-19T10:00:00Z">', "monsoon")
+    html = _dated_html(
+        '<meta property="article:modified_time" content="2026-09-19T10:00:00Z">', "monsoon"
+    )
 
     unbounded = extractor.extract_article(html, url="https://example.test/a")
     bounded = extractor.extract_article(

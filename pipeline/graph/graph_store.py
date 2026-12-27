@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from causal_expansion import find_cycle
+from causal.causal_expansion import find_cycle
 
 GRAPH_SCHEMA = "causal-graph.v1"
 TIME_LABELS = ("high", "medium", "low")

@@ -27,8 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from store.db import search_path_setup  # noqa: E402
 from url_utils import normalize_url  # noqa: E402
+
+from store.db import search_path_setup  # noqa: E402
 
 DEFAULT_EVENTS = ROOT / "data" / "working" / "india-2024" / "events.parquet"
 DEFAULT_DATABASE_URL = "postgresql://gdelt:gdelt_local@localhost:5433/gdelt"
@@ -77,7 +78,9 @@ def event_day_by_url_key(events_path: Path) -> dict[str, datetime.date]:
     return mapping
 
 
-async def load(pool: asyncpg.Pool, days: dict[str, datetime.date], tolerance: int, limit: int) -> dict:
+async def load(
+    pool: asyncpg.Pool, days: dict[str, datetime.date], tolerance: int, limit: int
+) -> dict:
     counts = {
         "read": 0, "inserted": 0, "already_present": 0, "superseded": 0,
         "dated": 0, "undated": 0, "date_rejected": 0, "no_event_day": 0,
@@ -121,10 +124,16 @@ async def load(pool: asyncpg.Pool, days: dict[str, datetime.date], tolerance: in
         # keeps a reload idempotent without an UPDATE the table forbids.
         keys = [row[2] for row in payload]
         current = {
-            r["url_key"]: (r["published_at"], r["content_hash"], r["raw_html_path"], r["fetch_status"])
+            r["url_key"]: (
+                r["published_at"],
+                r["content_hash"],
+                r["raw_html_path"],
+                r["fetch_status"],
+            )
             for r in await pool.fetch(
                 "SELECT url_key, published_at, content_hash, raw_html_path, fetch_status"
-                " FROM current_sources WHERE url_key = ANY($1::text[])", keys
+                " FROM current_sources WHERE url_key = ANY($1::text[])",
+                keys,
             )
         }
         fresh = [

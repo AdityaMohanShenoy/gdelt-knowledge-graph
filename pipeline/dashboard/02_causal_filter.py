@@ -19,6 +19,7 @@ Output: out/step2_causal_filtered.parquet
 """
 
 import os
+
 import duckdb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

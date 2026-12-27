@@ -11,7 +11,7 @@ mentions (Phase 7) become **866 canonical events**.
 
 ## Method
 
-`pipeline/21_canonicalize.py`, with the logic in `pipeline/canonical_events.py`.
+`pipeline/21_canonicalize.py`, with the logic in `pipeline/canonicalization/canonical_events.py`.
 
 1. **Dates.**
    - **Anchor.** No article has a publication date, so each mention's time

@@ -61,7 +61,9 @@ def pick_targets(con, cc: str, count: int, seed: int) -> list[dict]:
     return random.Random(seed).sample(got, min(count, len(got)))
 
 
-def score_window(con, cc: str, target: dict, lo: int, hi: int, documented_groups: set) -> list[dict]:
+def score_window(
+    con, cc: str, target: dict, lo: int, hi: int, documented_groups: set
+) -> list[dict]:
     t_rc = str(target["EventRootCode"]).zfill(2)
     tokens = scoring.actor_tokens(target["Actor1Name"], target["Actor2Name"])
     tok_idf = scoring.token_idf(con, sorted(tokens))
@@ -151,7 +153,6 @@ def summarise(arms: dict) -> dict:
 
 def write_report(summary: dict, targets: int, window: int) -> None:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    real = summary.get("real", {})
     lines = [
         "# P3.5 — Negative controls", "",
         f"{targets} target events, a {window}-day window per arm. "
@@ -162,14 +163,19 @@ def write_report(summary: dict, targets: int, window: int) -> None:
     for name in ("real", "shuffled", "future"):
         s = summary.get(name)
         if s:
-            lines.append(f"| `{name}` | {s['pairs']:,} | {100*s['kept_rate']:.1f}% | {s['mean_confidence']} |")
+            lines.append(
+                f"| `{name}` | {s['pairs']:,} | {100 * s['kept_rate']:.1f}% | "
+                f"{s['mean_confidence']} |"
+            )
     lines += ["", "## Grade distribution", "", "| Grade | " +
               " | ".join(f"`{n}`" for n in ("real", "shuffled", "future")) + " |",
               "|---|---|---|---|"]
     for g in GRADE_ORDER:
         cells = " | ".join(
-            f"{100*summary[n]['grade_share'].get(g, 0):.1f}%" for n in ("real", "shuffled", "future")
-            if n in summary)
+            f"{100 * summary[n]['grade_share'].get(g, 0):.1f}%"
+            for n in ("real", "shuffled", "future")
+            if n in summary
+        )
         lines.append(f"| {g} | {cells} |")
 
     fpr = summary.get("future", {}).get("false_positive_rate", 0)

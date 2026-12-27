@@ -223,8 +223,18 @@ def test_years_outside_2024_are_refused():
 
 
 def test_answers_say_which_words_they_matched():
-    r = explain(published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?")
-    assert r["matched"] == ["farmers", "protesting", "Punjab", "Haryana", "border", "February", "2024"]
+    r = explain(
+        published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?"
+    )
+    assert r["matched"] == [
+        "farmers",
+        "protesting",
+        "Punjab",
+        "Haryana",
+        "border",
+        "February",
+        "2024",
+    ]
 
 
 def test_ranking_by_evidence_drops_the_outlet_bonus():
@@ -247,7 +257,9 @@ def test_ranking_by_evidence_drops_the_outlet_bonus():
 
 
 def test_chains_report_their_outlets_and_flag_the_less_reported():
-    r = explain(published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?")
+    r = explain(
+        published(), "Why were farmers protesting at the Punjab-Haryana border in February 2024?"
+    )
     most = max(p["outlets"] for p in r["paths"])
     for p in r["paths"]:
         assert p["outlets"] == min(e["corroboration_count"] for e in p["edges"])

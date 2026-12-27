@@ -14,6 +14,7 @@ Output: out/step3_url_validated.parquet
 import asyncio
 import json
 import os
+
 import aiohttp
 import polars as pl
 
@@ -36,7 +37,7 @@ def load_cache(path: str) -> dict:
             with open(path) as f:
                 return json.load(f)
         except (json.JSONDecodeError, OSError):
-            print(f"  Warning: cache file corrupted, starting fresh.")
+            print("  Warning: cache file corrupted, starting fresh.")
             return {}
     return {}
 
@@ -49,7 +50,9 @@ def save_cache(path: str, cache: dict):
     os.replace(tmp, path)  # atomic rename
 
 
-async def check_url(session: aiohttp.ClientSession, url: str, semaphore: asyncio.Semaphore) -> tuple[str, bool]:
+async def check_url(
+    session: aiohttp.ClientSession, url: str, semaphore: asyncio.Semaphore
+) -> tuple[str, bool]:
     """Returns (url, is_alive). Dead = True means the URL should be KEPT."""
     async with semaphore:
         for attempt in range(2):
@@ -62,7 +65,7 @@ async def check_url(session: aiohttp.ClientSession, url: str, semaphore: asyncio
                 ) as resp:
                     is_alive = resp.status not in DEAD_STATUSES
                     return url, is_alive
-            except (aiohttp.ClientError, asyncio.TimeoutError):
+            except (TimeoutError, aiohttp.ClientError):
                 if attempt == 0:
                     await asyncio.sleep(1)
                     continue
@@ -110,7 +113,11 @@ def main():
     print(f"Loaded {len(df):,} events")
 
     # Extract unique non-empty URLs
-    urls = df.filter(pl.col("SOURCEURL").is_not_null() & (pl.col("SOURCEURL") != ""))["SOURCEURL"].unique().to_list()
+    urls = (
+        df.filter(pl.col("SOURCEURL").is_not_null() & (pl.col("SOURCEURL") != ""))["SOURCEURL"]
+        .unique()
+        .to_list()
+    )
     print(f"Unique URLs to validate: {len(urls):,}")
 
     # Load cache
@@ -124,7 +131,7 @@ def main():
     # Summary
     alive_count = sum(1 for v in cache.values() if v)
     dead_count = sum(1 for v in cache.values() if not v)
-    print(f"\nURL validation results:")
+    print("\nURL validation results:")
     print(f"  Alive: {alive_count:,}")
     print(f"  Dead:  {dead_count:,}  ({dead_count / len(cache) * 100:.1f}%)")
 

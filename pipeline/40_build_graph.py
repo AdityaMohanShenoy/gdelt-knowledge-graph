@@ -23,7 +23,7 @@ import asyncpg
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from graph_store import canonical_json, compile_graph, snapshot, version  # noqa: E402
+from graph.graph_store import canonical_json, compile_graph, snapshot, version  # noqa: E402
 
 from store.db import DEFAULT_DATABASE_URL, search_path_setup  # noqa: E402
 

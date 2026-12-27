@@ -1,7 +1,7 @@
 # P0.1 — Article fetchability
 
 Sample: **1000 URLs**, stratified round-robin by domain.
-Fetched with the production fetcher (`pipeline/article_fetch.py`).
+Fetched with the production fetcher (`pipeline/ingestion/article_fetch.py`).
 
 ## GATE 0.1 — PASSED
 

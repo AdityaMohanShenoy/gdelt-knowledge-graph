@@ -27,7 +27,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
-from causal_candidates import (
+from causal.causal_candidates import (
     WINDOW_DAYS,
     claim,
     condition_node,

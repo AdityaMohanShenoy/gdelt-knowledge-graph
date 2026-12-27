@@ -25,8 +25,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from canonical_events import clusters, inherit_ids, merged_pairs
-from conditions import apply_extraction, canonical_condition, condition_pairs
+from canonicalization.canonical_events import clusters, inherit_ids, merged_pairs
+from canonicalization.conditions import apply_extraction, canonical_condition, condition_pairs
 from focal_event_evaluation import read_jsonl
 from focal_event_screening import file_hash
 

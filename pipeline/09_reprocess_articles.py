@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import asyncpg
-from article_extractor import (
+from ingestion.article_extractor import (
     EXTRACTOR_VERSION,
     ExtractionResult,
     extract_article,

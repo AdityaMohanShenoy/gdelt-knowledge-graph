@@ -15,10 +15,11 @@ its tests are replaced consistently with neutral identifiers.
 - Docker Compose for database integration tests.
 - A LaTeX installation is needed only to build the separately supplied manuscript.
 
-From the unpacked artifact root:
+Check the unpacked files against the included SHA-256 manifest with
+`shasum -a 256 -c MANIFEST.sha256`. Then install from the artifact root.
 
 ```bash
-uv sync --group pipeline --group ml
+uv sync --locked --group pipeline --group ml
 bun install --frozen-lockfile
 bun x playwright install chromium
 docker compose up -d postgres
@@ -68,7 +69,7 @@ Open `http://127.0.0.1:8000/demo` for the demonstration.
 EVIDENCE_DATABASE_URL=postgresql://gdelt:gdelt_local@localhost:5432/gdelt \
   uv run --no-sync python -m pytest -q
 uv run --no-sync python test_app.py
-uv run --no-sync ruff check pipeline tests
+uv run --no-sync ruff check pipeline tests evaluation dashboard paper
 ```
 
 The explicit evidence-store URL makes its integration tests use the Docker
@@ -76,11 +77,19 @@ service on 5432 instead of the code's historical default of 5433. Tests create
 and remove isolated schemas. Browser tests require Chromium from the installation
 step. Skipped tests are not passing integrations.
 
-Ruff has existing findings in this code snapshot; the manuscript revision does
-not fix them. Bun's `test` and `typecheck` scripts are scaffold commands: there
-are no TypeScript test files or `tsconfig.json`. Browser integrations are run
-through pytest instead. Do not interpret those unavailable scaffold checks as
-passing suites.
+Run the TypeScript and browser checks from the artifact root.
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run test:e2e
+```
+
+Vitest checks Unicode selection and label validation in the article reviewer.
+Playwright exercises draft recovery, attestation and signed export with synthetic
+inputs in Chromium. The Python suite separately covers the article review API
+and browser integration.
 
 ## Construction code and annotation instructions
 
@@ -105,7 +114,7 @@ python -m pytest -q tests/test_paper_evaluation.py
 ```
 
 The first command uses only the standard library. The tests require pytest.
-The replay reads `paper/results.json`. It contains the 410 blinded decisions
+The replay reads the versioned `paper/results.json` directly. It contains the 410 blinded decisions
 per method, 100 paired audit grades, 300 additional candidate decisions,
 the initial 34 questions, both 100-prompt runs, the graph comparison and the hashes, model
 identifiers, tokens and charges for cached responses. Costs omit discarded
@@ -220,9 +229,7 @@ path texts verbatim, without an LLM or an answer length limit. For clarification
 and years outside coverage we use the demo's fixed messages, omitting suggested
 stories. Other misses and empty matches receive zero. The graph matched 28
 prompts, including one with no downstream path. The 27 nonempty results
-include three ambiguous prompts. Each intermediate question contains the
-capitalised template label “Antecedent”, which the name filter required and
-failed to find. Lowercasing “Identify” and “Antecedent” produced paths for
+include three ambiguous prompts. Three intermediate questions mentioned a year outside 2024 in the antecedent and failed the year check first. The other 22 failed name matching, including the capitalised template label “Antecedent”. Lowercasing “Identify” and “Antecedent” produced paths for
 eight of these 25 prompts in a separate diagnostic. We did not grade those
 paths or change the benchmark prompts.
 This extra grading pass leaves the original private review queue unchanged.
@@ -304,6 +311,8 @@ python -m paper.evaluation --archive "$EVALUATION_ZIP" --review "$REVIEW_PAGE"
 python -m paper.evaluation --signed "$SIGNED_JSON"
 ```
 
+The renderer validates the input before creating the page. A failed validation leaves the destination available for a retry. Existing pages are never overwritten.
+
 The two queues cover the 300 additional links and 100 five-item prompts.
 They hide model identities and existing ratings. Answer grading
 compares the response with the supplied references. It does not ask the
@@ -317,6 +326,8 @@ and only computes comparisons for a completed queue, excluding unsure votes.
 Reviewers should work separately and keep exports and codes private.
 
 ## Live reruns with private inputs
+
+Supply a new output filename with `--results` for each live run. Existing files and the published replay path are protected. Prepare both local checkpoints first. The command verifies the CNC data, archive membership and integrity, and loads both models before contacting OpenRouter.
 
 A new run requires the original private evaluation ZIP and the pinned
 [CNC v2 training CSV](https://raw.githubusercontent.com/tanfiona/CausalNewsCorpus/4796c7e89d9b346f8e1280dac441dacde2be6b86/data/V2/train_subtask1.csv).
@@ -358,3 +369,9 @@ reuse the historical first pass, leaving the published graph unchanged.
 from the unpacked root with `shasum -a 256 -c MANIFEST.sha256`. Graph bytes are
 preserved from the published snapshot. The review copy replaces local reviewer aliases and removes identifying links. API keys, local environment files, caches and model
 weights are excluded.
+
+## Evaluation code
+
+The command remains `python -m paper.evaluation`. In `evaluation/`, `inputs.py` reads the private source records, `provider.py` owns requests and the response cache, `grounding.py` ranks graph nodes, `retrieval.py` selects evidence, and `grading.py` scores blinded panels.
+
+`baselines.py` evaluates link decisions. `questions.py`, `paired.py` and `challenge.py` define the QA studies and share retrieval and grading. `statistics.py` computes the reported summaries, `review.py` handles private ratings, and `cli.py` selects the operation. The dashboard continues to call `causal_query.py` directly.

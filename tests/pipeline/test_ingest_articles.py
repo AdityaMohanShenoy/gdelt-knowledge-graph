@@ -9,7 +9,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "pipeline"))
 DATABASE_URL = os.environ.get(
@@ -18,7 +18,7 @@ DATABASE_URL = os.environ.get(
 
 
 def load_fetch():
-    fetch_path = ROOT / "pipeline" / "article_fetch.py"
+    fetch_path = ROOT / "pipeline" / "ingestion" / "article_fetch.py"
     spec = importlib.util.spec_from_file_location("article_fetch", fetch_path)
     assert spec is not None
     assert spec.loader is not None
