@@ -15,27 +15,26 @@ record, not a scratch file.
 
 import argparse
 import asyncio
-import os
-import secrets
-from contextlib import asynccontextmanager
 import datetime
 import json
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import asyncpg
 import duckdb
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import scoring  # noqa: E402
 from annotator.app import (  # noqa: E402
-    ANNOTATORS, ANNOTATOR_TOKEN, DEFAULT_SCHEMA, REJECT_REASONS,
-    RELATION_TYPES, assign, build_app, search_path_setup,
+    ANNOTATORS,
+    DEFAULT_SCHEMA,
+    assign,
+    build_app,
+    search_path_setup,
 )
 from scoring.sql import num, rows, safe  # noqa: E402
 
@@ -47,7 +46,7 @@ def day_to_utc(day: int) -> datetime.datetime:
     be read as local midnight and stored shifted — an IST run put every event on
     the previous UTC day."""
     d = datetime.datetime.strptime(str(int(day)), "%Y%m%d")
-    return d.replace(tzinfo=datetime.timezone.utc)
+    return d.replace(tzinfo=datetime.UTC)
 
 
 # ── seeding ──────────────────────────────────────────────────────────────────
@@ -178,55 +177,7 @@ async def seed(args) -> dict:
     return made
 
 
-async def assign(pool, annotators: list[str]) -> dict:
-    """Deal unassigned claims round-robin, and give every fourth one a second
-    reader so inter-annotator agreement has something to measure.
-
-    Deterministic on claim_id, so re-running deals the same hands rather than
-    reshuffling work people have already started.
-    """
-    await pool.execute(
-        """
-        WITH ranked AS (
-            SELECT claim_id, row_number() OVER (ORDER BY claim_id) - 1 AS n
-            FROM claims
-            WHERE primary_annotator IS NULL
-        )
-        UPDATE claims c
-        SET primary_annotator = ($1::text[])[(r.n % array_length($1::text[], 1)) + 1],
-            -- Selecting on r.n % 4 would be perfectly correlated with the
-            -- rotation above and every double-check would land on one person's
-            -- pile. Select whole blocks instead: one block in four is 25% of
-            -- claims, and each block already contains one claim per annotator.
-            review_annotator = CASE
-                WHEN (r.n / array_length($1::text[], 1)) % $2 = 0
-                THEN ($1::text[])[((r.n + 1) % array_length($1::text[], 1)) + 1]
-                ELSE NULL END
-        FROM ranked r
-        WHERE c.claim_id = r.claim_id
-        """,
-        annotators, DOUBLE_ANNOTATED_EVERY)
-    got = await pool.fetch(
-        """
-        SELECT who,
-               count(*) FILTER (WHERE role = 'primary') AS primary_load,
-               count(*) FILTER (WHERE role = 'review')  AS review_load
-        FROM (
-            SELECT primary_annotator AS who, 'primary' AS role FROM claims
-            WHERE primary_annotator IS NOT NULL
-            UNION ALL
-            SELECT review_annotator, 'review' FROM claims
-            WHERE review_annotator IS NOT NULL
-        ) t GROUP BY who ORDER BY who
-        """)
-    return {r["who"]: {"primary": r["primary_load"], "second_reader": r["review_load"]}
-            for r in got}
-
-
 # ── serving ──────────────────────────────────────────────────────────────────
-
-
-
 
 def serve(args) -> None:
     holder: dict = {}

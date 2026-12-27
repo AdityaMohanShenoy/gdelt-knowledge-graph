@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 — Annotation and pipeline maintenance
+
+- The local seed and assignment commands call the annotation service’s assignment function. Repeating assignment preserves allocated claims and the 25% second-reader sample.
+
 ## 2026-09-21 — P2.3: the annotation tool, pulled forward
 
 `pipeline/14_run_annotator.py` plus `frontend/annotate.html`. Scheduled in

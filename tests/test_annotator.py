@@ -1,6 +1,8 @@
 import asyncio
-import importlib.util
+import json
 import os
+import runpy
+import subprocess
 import sys
 import uuid
 from contextlib import asynccontextmanager
@@ -23,8 +25,9 @@ DATABASE_URL = os.environ.get(
 def load():
     """The serving app now lives in annotator/, free of duckdb and scoring so
     the deployed bundle carries only what it calls."""
-    from annotator import app as annotator_app
     import importlib
+
+    from annotator import app as annotator_app
     return importlib.reload(annotator_app)
 
 
@@ -79,7 +82,7 @@ async def _seed_claims(pool):
     """Eight targets, four candidates each, so block-level double-annotation
     shows up at its real rate instead of catching every claim."""
     import datetime
-    day = datetime.datetime(2024, 6, 10, tzinfo=datetime.timezone.utc)
+    day = datetime.datetime(2024, 6, 10, tzinfo=datetime.UTC)
     build = await pool.fetchval(
         "INSERT INTO build_versions (config_hash, config, graph_version)"
         " VALUES ('t', '{}'::jsonb, 'test') RETURNING build_id")
@@ -324,3 +327,24 @@ def test_source_lists_survive_a_json_round_trip(client):
         for entry in claim[side]:
             assert set(entry) >= {"url", "domain"}
             assert entry["url"].startswith("http")
+
+def test_cli_uses_server_assignment():
+    annot = load()
+    cli = runpy.run_path(str(ROOT / "pipeline/14_run_annotator.py"))
+    assert cli["assign"] is annot.assign
+
+
+def test_cli_assigns_once_in_postgres(client):
+    command = [
+        sys.executable,
+        str(ROOT / "pipeline/14_run_annotator.py"),
+        "assign",
+        "--schema",
+        client.app.state.schema,
+        "--database-url",
+        DATABASE_URL,
+    ]
+    results = [json.loads(subprocess.check_output(command, text=True)) for _ in range(2)]
+    assert results[0] == results[1]
+    assert sum(r["primary"] for r in results[0].values()) == 32
+    assert sum(r["second_reader"] for r in results[0].values()) == 8
