@@ -3,8 +3,8 @@ import importlib.util
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = ROOT / "pipeline" / "article_extractor.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT_PATH = ROOT / "pipeline" / "ingestion" / "article_extractor.py"
 
 
 def load_extractor():

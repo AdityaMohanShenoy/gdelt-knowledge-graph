@@ -96,6 +96,8 @@ Suggested ports:
 
 ## Data and model dependencies
 
+Article parsing lives in `pipeline/ingestion/article_extractor.py`. The screening manifest hashes this implementation directly.
+
 Python runtime dependencies are declared in `pyproject.toml` and mirrored in `requirements.txt` for pip-based environments.
 
 The locked Python environment includes:

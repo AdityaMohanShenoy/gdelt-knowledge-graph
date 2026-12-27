@@ -155,7 +155,9 @@ def screen(args: argparse.Namespace) -> dict:
         "events_input": str(args.events_input.resolve()),
         "events_sha256": file_hash(args.events_input),
         "screening_code_sha256": file_hash(ROOT / "pipeline" / "focal_event_screening.py"),
-        "extractor_code_sha256": file_hash(ROOT / "pipeline" / "article_extractor.py"),
+        "extractor_code_sha256": file_hash(
+            ROOT / "pipeline" / "ingestion" / "article_extractor.py"
+        ),
         "root_codes": sorted(set(args.root_code)),
         "action_country": "IN",
         "gdelt_day_range": [20240101, 20241231],

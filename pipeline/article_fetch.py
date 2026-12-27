@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 import asyncpg
-from article_extractor import EXTRACTOR_VERSION, ExtractionResult, extract_article
+from ingestion.article_extractor import EXTRACTOR_VERSION, ExtractionResult, extract_article
 
 ROOT = Path(__file__).resolve().parents[1]
 CONCURRENCY = 100

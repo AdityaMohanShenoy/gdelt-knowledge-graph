@@ -139,7 +139,7 @@ def test_current_extractor_rejects_title_only_and_preserves_both_snapshots(tmp_p
 
 
 def test_short_report_is_flagged_and_retained_for_inference(tmp_path):
-    from article_extractor import ExtractionResult
+    from ingestion.article_extractor import ExtractionResult
 
     text = "Farmers protested outside the district administration offices. " * 10
     raw = tmp_path / "short.html.gz"
