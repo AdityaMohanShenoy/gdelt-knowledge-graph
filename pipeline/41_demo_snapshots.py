@@ -73,7 +73,9 @@ def gdelt_block() -> dict:
     manifest = json.loads((UNIVERSE / "manifest.json").read_text())
     con = duckdb.connect()
     events = str(UNIVERSE / "events.parquet")
-    protests = con.execute(f"select count(*) from '{events}' where EventRootCode = '14'").fetchone()[0]
+    protests = con.execute(
+        f"select count(*) from '{events}' where EventRootCode = '14'"
+    ).fetchone()[0]
     rows = con.execute(
         f"select GlobalEventID, day, EventCode, Actor1Name, Actor2Name from '{events}' "
         "where SOURCEURL = ? order by GlobalEventID", [STORY_URL]).fetchall()
@@ -132,7 +134,9 @@ def article_block() -> dict:
 def story_block(graph: Graph) -> dict:
     """The march and the direct causes the live query engine ranks first for it."""
     node = graph.nodes[STORY_EVENT]
-    answer = explain(Graph.load(ROOT / "out" / "causal_graph.json", implied=False), "", node=STORY_EVENT)
+    answer = explain(
+        Graph.load(ROOT / "out" / "causal_graph.json", implied=False), "", node=STORY_EVENT
+    )
     causes = []
     for path in answer["paths"]:
         e = graph.edges[path["edges"][-1]["id"]]
@@ -180,10 +184,15 @@ def journey() -> None:
            "article": article_block(), "story": story_block(graph), "graph": graph_block(graph),
            "protests_explained": len(graph.seeds)}
     path = ROOT / "frontend" / "demo-journey.json"
-    path.write_text(json.dumps(out, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n")
-    print(f"journey: {len(out['gdelt']['records'])} GDELT records, {len(out['article']['spans'])} spans, "
-          f"{len(out['story']['causes'])} causes, story of {out['graph']['story_size']} nodes, "
-          f"{path.stat().st_size // 1024} KB")
+    path.write_text(
+        json.dumps(out, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    )
+    print(
+        f"journey: {len(out['gdelt']['records'])} GDELT records, "
+        f"{len(out['article']['spans'])} spans, "
+        f"{len(out['story']['causes'])} causes, story of {out['graph']['story_size']} nodes, "
+        f"{path.stat().st_size // 1024} KB"
+    )
 
 
 def main() -> None:

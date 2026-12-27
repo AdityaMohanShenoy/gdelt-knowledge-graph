@@ -82,7 +82,9 @@ def top_reasons(candidate: dict, keep: int = 3) -> str:
     why = candidate.get("trace", {}).get("why", [])
     scored = [w for w in why if w.get("strength") != "unavailable"]
     scored.sort(key=lambda w: w.get("score", 0), reverse=True)
-    return " | ".join(f"{w['key']}={w.get('score', 0):.2f}: {w.get('plain', '')}" for w in scored[:keep])
+    return " | ".join(
+        f"{w['key']}={w.get('score', 0):.2f}: {w.get('plain', '')}" for w in scored[:keep]
+    )
 
 
 async def expand(app, seeds: list[dict], country: str, depth: int, follow: int) -> dict:
@@ -178,7 +180,9 @@ def sample_for_judging(rows: list[dict], targets_per_depth: int, seed: int = 0) 
     rng = random.Random(seed)
     chosen: set[str] = set()
     for d, targets in by_depth.items():
-        pick = targets if len(targets) <= targets_per_depth else rng.sample(targets, targets_per_depth)
+        pick = (
+            targets if len(targets) <= targets_per_depth else rng.sample(targets, targets_per_depth)
+        )
         chosen.update(pick)
     return [r for r in rows if r["target_id"] in chosen]
 
@@ -294,7 +298,13 @@ def write_report(s: dict) -> None:
             f"{s['mean_events_per_accepted_group']} events, so the instance graph is "
             f"nearer **{s['projected_instance_edges']:,} edges**.",
         ]
-    lines += ["", "## By depth", "", "| Depth | Targets | Mean retrieved | Mean accepted | Median | Min | Max |", "|---|---|---|---|---|---|---|"]
+    lines += [
+        "",
+        "## By depth",
+        "",
+        "| Depth | Targets | Mean retrieved | Mean accepted | Median | Min | Max |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for d, v in s["by_depth"].items():
         lines.append(
             f"| {d} | {v['targets']} | {v['mean_retrieved']} | {v['mean_accepted']} "

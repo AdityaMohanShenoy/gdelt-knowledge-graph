@@ -4,6 +4,7 @@
 
 - The local seed and assignment commands call the annotation service’s assignment function. Repeating assignment preserves allocated claims and the 25% second-reader sample.
 - The dashboard lookup distinguishes Bolivia (BL), Bosnia and Herzegovina (BK) and Belarus (BO). The country filter, validation and Neo4j export commands retain their existing interfaces.
+- Article ingestion, evidence loading and diagnostic scripts retain their numbered commands. The fetchability probe uses the script directory for sibling imports.
 
 ## 2026-09-21 — P2.3: the annotation tool, pulled forward
 

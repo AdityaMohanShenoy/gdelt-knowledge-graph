@@ -11,15 +11,15 @@ import asyncpg
 import pyarrow.parquet as parquet
 from article_fetch import (
     CONCURRENCY,
+    HOST_DELAY_SECONDS,
     MAX_RESPONSE_BYTES,
     MAX_RETRIES,
-    HOST_DELAY_SECONDS,
-    HostThrottle,
     PER_HOST_CONCURRENCY,
-    host_of,
     TIMEOUT_SECONDS,
+    HostThrottle,
     claim_next,
     fetch_once,
+    host_of,
     save_result,
     write_raw_html,
 )
