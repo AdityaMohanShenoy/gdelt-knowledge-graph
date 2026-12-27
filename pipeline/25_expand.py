@@ -21,7 +21,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
-from causal_expansion import convergence, depths, find_cycle, frontier, statuses
+from causal.causal_expansion import convergence, depths, find_cycle, frontier, statuses
 from focal_event_screening import file_hash
 
 
