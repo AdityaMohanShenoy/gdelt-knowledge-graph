@@ -21,7 +21,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import spacy
-from event_mentions import EXTRACTOR_VERSION, SCHEMA_VERSION, apply_review, extract_article
+from extraction.event_mentions import (
+    EXTRACTOR_VERSION,
+    SCHEMA_VERSION,
+    apply_review,
+    extract_article,
+)
 from focal_event_evaluation import read_jsonl
 from focal_event_screening import file_hash
 

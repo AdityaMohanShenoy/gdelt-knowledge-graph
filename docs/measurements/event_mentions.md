@@ -96,7 +96,7 @@ acceptance as provisional until a person checks a sample.
 
 ## Rules v1: what it does
 
-`pipeline/20_extract_events.py` wraps the logic in `pipeline/event_mentions.py`.
+`pipeline/20_extract_events.py` wraps the logic in `pipeline/extraction/event_mentions.py`.
 
 **Finding events.** It parses each stored sentence with spaCy. The sentence
 boundaries are the ones the labels use, so offsets index into the frozen snapshot

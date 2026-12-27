@@ -14,8 +14,15 @@ import datetime as dt
 import hashlib
 import re
 
-from canonical_events import DAY_MONTH, MONTH, MONTH_DAY, MONTHS, anchor_date, resolve_time
-from event_mentions import SCHEMA_VERSION, locate, text_hash, validate_mention
+from canonical_events import (
+    DAY_MONTH,
+    MONTH,
+    MONTH_DAY,
+    MONTHS,
+    anchor_date,
+    resolve_time,
+)
+from extraction.event_mentions import SCHEMA_VERSION, locate, text_hash, validate_mention
 
 CONDITION_SCHEMA = "condition-mention.v1"
 KINDS = frozenset("policy shortage violence economic governance other".split())
