@@ -8,7 +8,7 @@ for reasons given below.
 
 ## What was built
 
-- **`pipeline/conditions.py`, `pipeline/23_extract_conditions.py`**
+- **`pipeline/canonicalization/conditions.py`, `pipeline/23_extract_conditions.py`**
   - `apply` turns AI extraction into records whose every field is a verbatim
     span of its sentence, as for event mentions.
     - **Conditions** carry holders, places, `since`/`until`, a kind and a role

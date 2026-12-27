@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from canonical_events import (  # noqa: E402
+from canonicalization.canonical_events import (  # noqa: E402
     candidate_pairs,
     canonical_event,
     clusters,
@@ -97,7 +97,7 @@ def test_a_cluster_built_through_a_third_report_is_flagged_not_trusted():
 
 
 def test_grown_clusters_keep_their_previous_ids():
-    from canonical_events import inherit_ids
+    from canonicalization.canonical_events import inherit_ids
 
     old = [{"canonical_event_id": "ce:old1", "mentions": ["a", "b"]},
            {"canonical_event_id": "ce:old2", "mentions": ["c"]}]

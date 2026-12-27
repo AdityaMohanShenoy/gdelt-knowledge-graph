@@ -2,10 +2,10 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
-from conditions import apply_extraction, canonical_condition, holds_at  # noqa: E402
+from canonicalization.conditions import apply_extraction, canonical_condition, holds_at  # noqa: E402
 from causal.causal_candidates import condition_node, in_window, proposed  # noqa: E402
 
 TEXT = (

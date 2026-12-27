@@ -14,7 +14,7 @@ import datetime as dt
 import hashlib
 import re
 
-from canonical_events import (
+from canonicalization.canonical_events import (
     DAY_MONTH,
     MONTH,
     MONTH_DAY,

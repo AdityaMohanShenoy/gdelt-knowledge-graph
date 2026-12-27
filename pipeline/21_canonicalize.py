@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from canonical_events import (
+from canonicalization.canonical_events import (
     anchor_date,
     candidate_pairs,
     canonical_event,
