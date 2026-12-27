@@ -23,6 +23,7 @@ Run the commands below with the environment activated or use `uv run --no-sync`
 after installation. Node.js runs browser fixtures. Bun manages the TypeScript
 test tools. For pip installations, `requirements.txt` covers the runtime and
 `pipeline/requirements.txt` includes the runtime, pipeline and ML packages.
+The pip and uv specifications use the same Neo4j driver minimum (5.25.0).
 The lockfile records the tested resolution for uv.
 
 ## Service boundaries
@@ -234,7 +235,7 @@ Promotion updates `status`, `title`, `cleaned_text`, `text_length`, `extraction_
 
 This POC treats one stored article as one primary-event hypothesis. It retrieves evidence with spaCy dependency parsing, Sentence Transformers, and local GLiNER2 NER. Results always remain `PENDING_REVIEW`; neither entities nor ranking scores establish a validated focal event. It does not construct event arguments, cluster articles, or infer causal relationships.
 
-Install with `uv sync --group pipeline --group ml`, then download the pretrained checkpoints once:
+Install with `uv sync --locked --group pipeline --group ml`, then download the pretrained checkpoints once:
 
 ```bash
 uv run --no-sync python pipeline/10_extract_focal_events.py prepare-models
