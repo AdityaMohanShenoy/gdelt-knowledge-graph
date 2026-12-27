@@ -1,10 +1,9 @@
 # Phase 14 — Final evaluation
 
-**Verdict.** The system works end to end and holds up against controls it never
-saw. It is **not complete by the plan's own definition**:
-- **No causal edge is human-verified.** Every edge is AI-annotated; one human
-  spot check of 40 edges agreed on 39.
-- **The NER benchmark was never built.**
+This report covers the 300-article pilot. The initial assessment used automated
+annotations and a 40-link spot check. The subsequent human review accepted 176
+of 207 links, as recorded in the checklist below. The NER benchmark remained
+unfinished. See the [scale-up report](scale_2000.md) for the later 2,000-article run.
 
 Recovery of independently documented causes is modest: **25% strict, 43%
 including partial matches**. The graph is precise but thin, because it is built

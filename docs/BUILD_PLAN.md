@@ -1,6 +1,8 @@
 # Build plan — evidence-backed causal temporal knowledge graph
 
-Target: a temporal knowledge graph that explains the causal histories of protest
+This historical plan records the original milestones. See the [operating guide](techstack.md) for current commands and the [scale-up report](measurements/scale_2000.md) for the published results.
+
+The target was a temporal knowledge graph that explains the causal histories of protest
 events in India during 2024. It is event-centric:
 
     Source article → Event mention → Canonical event → Causal relation → Causal explanation
