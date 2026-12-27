@@ -77,6 +77,14 @@ code and blank review template. Keep populated pages, private inputs, API keys
 and response caches outside the release. See the [private review workflow](paper/anonymous/README.md#private-review-and-attestation)
 and [live rerun requirements](paper/anonymous/README.md#live-reruns-with-private-inputs).
 
+To rebuild the review ZIP from the checkout, run `python -m paper.package_review`.
+The builder reads [an explicit file list](paper/anonymous/files.txt), substitutes
+the anonymous README and reviewer aliases, checks published data hashes and
+the blank template, and writes a SHA-256 manifest. Review each new path for
+private or identifying content before adding it. Update the pinned hashes only
+when publishing new evidence. Verify the extracted files with
+`shasum -a 256 -c MANIFEST.sha256` from the unpacked directory.
+
 ## Repository map
 
 | Location | Responsibility |

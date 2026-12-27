@@ -15,10 +15,11 @@ its tests are replaced consistently with neutral identifiers.
 - Docker Compose for database integration tests.
 - A LaTeX installation is needed only to build the separately supplied manuscript.
 
-From the unpacked artifact root:
+Check the unpacked files against the included SHA-256 manifest with
+`shasum -a 256 -c MANIFEST.sha256`. Then install from the artifact root.
 
 ```bash
-uv sync --group pipeline --group ml
+uv sync --locked --group pipeline --group ml
 bun install --frozen-lockfile
 bun x playwright install chromium
 docker compose up -d postgres
@@ -68,7 +69,7 @@ Open `http://127.0.0.1:8000/demo` for the demonstration.
 EVIDENCE_DATABASE_URL=postgresql://gdelt:gdelt_local@localhost:5432/gdelt \
   uv run --no-sync python -m pytest -q
 uv run --no-sync python test_app.py
-uv run --no-sync ruff check pipeline tests
+uv run --no-sync ruff check pipeline tests evaluation dashboard paper
 ```
 
 The explicit evidence-store URL makes its integration tests use the Docker
