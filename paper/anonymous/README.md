@@ -76,11 +76,19 @@ service on 5432 instead of the code's historical default of 5433. Tests create
 and remove isolated schemas. Browser tests require Chromium from the installation
 step. Skipped tests are not passing integrations.
 
-Ruff has existing findings in this code snapshot; the manuscript revision does
-not fix them. Bun's `test` and `typecheck` scripts are scaffold commands: there
-are no TypeScript test files or `tsconfig.json`. Browser integrations are run
-through pytest instead. Do not interpret those unavailable scaffold checks as
-passing suites.
+Run the TypeScript and browser checks from the artifact root.
+
+```bash
+bun run lint
+bun run typecheck
+bun run test
+bun run test:e2e
+```
+
+Vitest checks Unicode selection and label validation in the article reviewer.
+Playwright exercises draft recovery, attestation and signed export with synthetic
+inputs in Chromium. The Python suite separately covers the article review API
+and browser integration.
 
 ## Construction code and annotation instructions
 
